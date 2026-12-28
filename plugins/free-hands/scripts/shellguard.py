@@ -261,11 +261,17 @@ def git_out(cwd, git_args, *args, env=None):
 
 class Context:
     def __init__(self, cwd, declared_default):
-        self.goal_root = git_out(cwd, [], "rev-parse", "--show-toplevel")
+        self.goal_repo = self.repository(cwd, [], None)
         self.declared = declared_default
         self.branches = {}   # repository root → set of branches it may be on (shared by subshells: HEAD is repo state)
         self.pending = {}    # repository root → branches it keeps if a conditional switch did not run
         self.sources = set()
+
+    @staticmethod
+    def repository(cwd, git_args, env):
+        """What a repository's linked worktrees share: its common git directory."""
+        common = git_out(cwd, git_args, "rev-parse", "--git-common-dir", env=env)
+        return os.path.realpath(os.path.join(cwd, common)) if common else None
 
     def root(self, cwd, git_args, env):
         return git_out(cwd, git_args, "rev-parse", "--show-toplevel", env=env) or cwd
@@ -278,15 +284,16 @@ class Context:
         return self.branches[root]
 
     def switch(self, cwd, git_args, env, branch, conditional, outcome):
-        """outcome: "success", "fail" or "unknown" (predicted from the refs). A conditional switch (after && or ||)
-        holds on the && path; once the chain ends (;, newline, ||, &, |) the old branch is possible again."""
+        """outcome: "success", "blocked" (git refuses: local changes are in the way), "fail" or "unknown" (predicted from
+        the repository's state now). A conditional switch (after && or ||) or a blocked one holds on the && path; once
+        the chain ends (;, newline, ||, &, |) the old branch is possible again."""
         root = self.root(cwd, git_args, env)
         before = set(self.current(cwd, git_args, env))
         if outcome == "fail":
             return
-        if conditional:
+        if conditional or outcome == "blocked":
             self.pending.setdefault(root, set()).update(before)
-        self.branches[root] = {branch} if outcome == "success" else before | {branch}
+        self.branches[root] = {branch} if outcome in ("success", "blocked") else before | {branch}
 
     def settle(self):
         for root, older in self.pending.items():
@@ -294,8 +301,7 @@ class Context:
         self.pending = {}
 
     def defaults(self, cwd, git_args, env, remote=None):
-        root = self.root(cwd, git_args, env)
-        if self.declared and root == self.goal_root:
+        if self.declared and self.goal_repo and self.repository(cwd, git_args, env) == self.goal_repo:
             self.sources.add("goal file")
             return {self.declared}
         remote_list = [remote] if remote else (git_out(cwd, git_args, "remote", env=env) or "origin").split()
@@ -505,7 +511,8 @@ class Checker:
                         if name in ("-c", "-C", "--create", "--force-create", "--orphan")]
             target = creating[0][1] if creating else (positionals[0] if positionals else None)
             if target and not has(options, "-d", "--detach"):
-                force = creating and creating[0][0] in ("-C", "--force-create")
+                force = creating[0][0] in ("-C", "--force-create") if creating else \
+                    has(options, "-f", "--force", "--discard-changes", "-m", "--merge")
                 self.ctx.switch(*where, UNKNOWN if target == "-" else target, conditional,
                                 predict(where, target, bool(creating), force))
             return None
@@ -541,7 +548,7 @@ class Checker:
                                              env=env) or not os.path.exists(os.path.join(cwd, target))
         if is_branch:
             self.ctx.switch(*where, UNKNOWN if target == "-" else target, conditional,
-                            predict(where, target, False, False))
+                            predict(where, target, False, has(options, "-f", "--force", "-m", "--merge")))
         return None
 
     def own_upstream(self, branch, where):
@@ -586,7 +593,12 @@ class Checker:
         return "origin"
 
     def git_push(self, rest, where):
-        positionals, options = parse_options(rest, {"-o", "--push-option", "--repo", "--receive-pack", "--exec"})
+        split = []
+        for arg in rest:  # git takes grouped short flags: -vd is -v -d, and -o ends a group with its value
+            group = re.fullmatch(r"-([vqnduf46]+)(o.*)?", arg)
+            split += [f"-{flag}" for flag in group.group(1)] + ([f"-{group.group(2)}"] if group.group(2) else []) \
+                if group else [arg]
+        positionals, options = parse_options(split, {"-o", "--push-option", "--repo", "--receive-pack", "--exec"})
         if wants_help(options) or truthy_flag(options, "--dry-run", "--no-dry-run") or has(options, "-n"):
             return None
         if has(options, "--delete", "-d", "--prune", "--mirror"):
@@ -681,11 +693,23 @@ def predict(where, target, creating, force):
             path = lines[0][len("worktree "):] if lines and lines[0].startswith("worktree ") else None
             if f"branch refs/heads/{target}" in lines and path and os.path.realpath(path) != os.path.realpath(here or ""):
                 return "fail"  # git: "'<branch>' is already checked out at <worktree>"
-        return "success"
+        return "success" if force or not in_the_way(here, target, git_args, env) else "blocked"
     if creating:
         return "success"
     remote = git_out(cwd, git_args, "for-each-ref", "--format=%(refname)", f"refs/remotes/*/{target}", env=env)
     return "success" if remote and len(remote.split()) == 1 else "unknown"
+
+
+def in_the_way(root, target, git_args, env):
+    """Files with local changes, or untracked ones, that differ on the target branch: git refuses to switch over them."""
+    if not root:
+        return False
+    differ = git_out(root, git_args, "diff", "--name-only", "HEAD", f"refs/heads/{target}", env=env)
+    if not differ:
+        return False
+    local = "\n".join(filter(None, (git_out(root, git_args, "diff", "--name-only", "HEAD", env=env),
+                                    git_out(root, git_args, "ls-files", "--others", "--exclude-standard", env=env))))
+    return not set(differ.splitlines()).isdisjoint(local.splitlines())
 
 
 def map_configured(source, configured):

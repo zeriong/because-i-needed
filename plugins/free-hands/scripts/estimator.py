@@ -74,7 +74,7 @@ def main():
     execpath = sys.argv[3] if len(sys.argv) > 3 else None
     if not execpath or not folder.is_dir():
         return
-    with open(folder / "estimator.lock", "a") as lock:
+    with open(folder / "estimator.lock", "a", opener=eta.no_follow) as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
@@ -92,7 +92,7 @@ def main():
                 rows, model, cost = ask(execpath, cwd, goal_sentence(text), keys)
             except Exception as error:  # timeout, auth, a reply that is not JSON: log it, write no estimate
                 rows, model, cost = [], MODEL, None
-                with open(folder / "estimator.log", "a", encoding="utf-8") as log:
+                with open(folder / "estimator.log", "a", encoding="utf-8", opener=eta.no_follow) as log:
                     log.write(json.dumps({"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "keys": len(keys),
                                           "error": str(error)[:500]}) + "\n")
             stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
@@ -100,7 +100,7 @@ def main():
             answered = {key for key, _, _ in rows}
             # an item the reply left out, or a failed call, is recorded as asked: it is not asked again in this run
             rows += [(key, None, None) for key in keys if key not in answered]
-            with open(folder / eta.ESTIMATES, "a", encoding="utf-8") as out:
+            with open(folder / eta.ESTIMATES, "a", encoding="utf-8", opener=eta.no_follow) as out:
                 out.write("".join(json.dumps({"v": 1, "at": stamp, "run": run, "item": eta.ref(key), "minutes": minutes,
                                               "cat": category, "estimator": MODEL, "model": model,
                                               "seconds": seconds, "cost_usd": cost}) + "\n"

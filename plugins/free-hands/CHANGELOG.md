@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.8.0] - 2026-12-28
+
+### Fixed
+
+- Shell guard: grouped push flags (`git push -vd origin x`) are read; the goal's default branch also holds in linked
+  worktrees of the repository; a `git switch` that local changes will block no longer counts as done when the next command
+  runs anyway (`git switch feature; git merge topic` merged into main).
+- Codex: `request_user_input_async`, the question tool Codex now offers in its default mode, is denied while the goal is
+  open. The hook matched only the synchronous tool.
+- The note at `max_iterations` also says how to go on when the user asks for it; it told the agent only to pause.
+- The goal's metadata is read from the header only. An `owner:` quoted under Decisions made another session the owner and
+  switched the guards off.
+- A leftover budget question stops holding the ask and stop guards back once its window has reset.
+- The hooks replace the `.free-hands/` record files instead of writing through a link planted there.
+- Two items that share their first 200 characters keep separate estimates (the record key ends in a digest). An item
+  longer than that is asked about once more after the upgrade.
+- `panel.py tally` counts a reply older than the brief as missing, so an earlier question's replies cannot decide a new one.
+
+### Changed
+
+- Resuming a goal that reached `max_iterations` raises it by 40, and every panel question uses a new brief number.
+
+### Why
+
+Found in a review of every plugin with Codex as the second reviewer (2026-12-28).
+
+Evidence: z-lab `free-hands-lab/guard-sweep-0.8.0` (H01–H11, 0.7.0 and 0.8.0 on the same inputs) and L01 (the question
+tool in a real Codex session). Not measured: the fixes in
+a live goal, and an agent following the two changed instructions.
+
 ## [0.7.0] - 2026-11-17
 
 ### Changed
