@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-1.4.1-blue" alt="Version"></a>
+  <a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-1.5.0-blue" alt="Version"></a>
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT"></a>
   <a href="https://docs.claude.com/en/docs/claude-code/plugins"><img src="https://img.shields.io/badge/Claude%20Code-Plugin-orange" alt="Claude Code Plugin"></a>
 </p>
@@ -160,7 +160,7 @@ plugins/ux-ui/
 ├── hooks/hooks.json                    # PreToolUse → commit gate
 ├── scripts/
 │   ├── latest-model.py                 # newest-model resolver for the art directors
-│   ├── ui-commit-gate.sh               # gate: hash | approve <feature> [dir] | hook-block (web + mobile types)
+│   ├── ui-commit-gate.sh               # gate: hash | approve <feature> <dir> <hash> | hook-block (web + mobile types)
 │   └── mobile-snapshot.sh              # CLI snapshot harness: doctor | capture <ios|android> <dir> <label>
 ├── agents/
 │   ├── ux-ui-art-director.md           # web art director (measures + critiques, Opus)
@@ -215,14 +215,23 @@ Full rules and tie-breakers: [`backend-detection.md`](skills/build-mobile/refere
 A `PreToolUse` hook runs `ui-commit-gate.sh` before every `Bash` call. It:
 
 1. Allows anything that is not a `git commit` (fast path).
-2. Allows commits with no staged UI files.
-3. For a UI commit, computes a sha256 of the staged UI diff and looks for
+2. Works out which UI files the commit would hold: the staged ones, and those the same call stages itself
+   (`git add … && git commit`, `git commit -a`, `git commit <path>`). None → allow.
+3. Otherwise computes a sha256 of exactly that UI and looks for
    `.ux-ui/approvals/<hash>.json` with `verdict: APPROVED`.
 4. If found → allow. Otherwise → **exit 2**, blocking the commit with a message telling
    you to run the loop.
 
-Because the approval is bound to the diff hash, any further UI edit invalidates it —
-the gate is non-forgeable and never stale. Web and mobile UI share the same gate.
+Because the approval is bound to that hash, any further UI edit invalidates it. Web and mobile UI share the same gate.
+The gate reads the command and never runs it, so it does not see shell aliases, scripts that commit, `$VAR` paths, files
+staged by other commands (`git mv`, `git stash pop --index`), or a file that the same call writes before staging it.
+
+**Exempt paths.** UI that is not your product's, such as test fixtures, needs no approval once a **committed**
+`.gitattributes` says so (git 2.40 or later):
+
+```gitattributes
+fixtures/** ux-ui-exempt
+```
 
 Override which files count as UI with the `UX_UI_GLOBS` env var. Artifacts live
 under `.ux-ui/`; add it to `.gitignore` if you don't want to commit them.

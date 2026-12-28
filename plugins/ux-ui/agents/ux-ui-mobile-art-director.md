@@ -39,7 +39,8 @@ imagination.**
 ## Evaluation criteria
 
 Judge two layers **separately**, by the platform idiom (Apple HIG / Material). The detailed
-bar lives in `skills/build-mobile/references/mobile-design-principles.md`.
+bar lives in
+`${CLAUDE_PLUGIN_ROOT}/skills/build-mobile/references/mobile-design-principles.md`.
 
 **A. Correctness (blocking)** — any single violation fails the gate:
 1. Safe areas & insets (notch / Dynamic Island / home indicator / keyboard) respected.
@@ -80,4 +81,4 @@ FINDINGS:
 - Fix instructions must be implementable and specific (e.g. "list row minHeight 40→48dp;
   move CTA into the bottom safe-area inset; card padding 8→16").
 - The severity → priority mapping and the APPROVED artifact format follow
-  `skills/build-mobile/references/mobile-review-rubric.md`.
+  `${CLAUDE_PLUGIN_ROOT}/skills/build-mobile/references/mobile-review-rubric.md`.

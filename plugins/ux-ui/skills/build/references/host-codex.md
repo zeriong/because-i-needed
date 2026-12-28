@@ -64,8 +64,10 @@ that missing check rather than inventing a result.
 
 For web use `<plugin>/agents/ux-ui-art-director.md`; for mobile use
 `<plugin>/agents/ux-ui-mobile-art-director.md`. Read the body below its Claude YAML
-frontmatter and give it to a fresh Codex reviewer. Include absolute paths to the
-measurement directory, relevant source, rubric and design-principle references.
+frontmatter and give it to a fresh Codex reviewer. Its reference paths start with Claude's
+plugin-root variable, which only Claude Code expands: put the absolute plugin root there.
+Include absolute paths to the measurement directory, relevant source, rubric and
+design-principle references.
 
 Use a fresh read-only reviewer execution route; use the id the resolver returned and the
 resolved effort above instead of passing the Claude `opus` alias. If the host cannot restrict a subagent to

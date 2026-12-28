@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-1.4.1-blue" alt="Version"></a>
+  <a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-1.5.0-blue" alt="Version"></a>
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT"></a>
   <a href="https://docs.claude.com/en/docs/claude-code/plugins"><img src="https://img.shields.io/badge/Claude%20Code-Plugin-orange" alt="Claude Code Plugin"></a>
 </p>
@@ -160,7 +160,7 @@ plugins/ux-ui/
 ├── hooks/hooks.json                    # PreToolUse → 提交閘門
 ├── scripts/
 │   ├── latest-model.py                 # 藝術總監的最新模型解析器
-│   ├── ui-commit-gate.sh               # 閘門：hash | approve <feature> [dir] | hook-block（Web + 行動裝置類型）
+│   ├── ui-commit-gate.sh               # 閘門：hash | approve <feature> <dir> <hash> | hook-block（Web + 行動裝置類型）
 │   └── mobile-snapshot.sh              # CLI 快照 harness：doctor | capture <ios|android> <dir> <label>
 ├── agents/
 │   ├── ux-ui-art-director.md           # Web 藝術總監（量測 + 評論，Opus）
@@ -215,11 +215,18 @@ plugins/ux-ui/
 `PreToolUse` hook 會在每次 `Bash` 呼叫前執行 `ui-commit-gate.sh`。它會：
 
 1. 放行任何不是 `git commit` 的操作（快速路徑）。
-2. 放行沒有暫存 UI 檔案的提交。
-3. 對於 UI 提交，計算暫存 UI diff 的 sha256，並尋找含有 `verdict: APPROVED` 的 `.ux-ui/approvals/<hash>.json`。
+2. 算出這次提交會包含哪些 UI 檔案：已暫存的，以及同一次呼叫自己暫存的（`git add … && git commit`、`git commit -a`、`git commit <路徑>`）。沒有則放行。
+3. 如果有，就對這些 UI 計算 sha256，並尋找含有 `verdict: APPROVED` 的 `.ux-ui/approvals/<hash>.json`。
 4. 若找到 → 放行。否則 → **exit 2**，阻擋提交並顯示訊息，提示你執行迴圈。
 
-由於核准綁定在 diff 雜湊值上，之後任何 UI 修改都會使其失效——閘門無法偽造，也永遠不會過期。Web 與行動 UI 共用同一個閘門。
+由於核准綁定在這個雜湊值上，之後任何 UI 修改都會使其失效。Web 與行動 UI 共用同一個閘門。
+閘門只讀取命令，從不執行，因此看不到 shell 別名、會提交的腳本、`$VAR` 路徑、由其他命令暫存的檔案（`git mv`、`git stash pop --index`），以及同一次呼叫在暫存前剛寫入的檔案。
+
+**豁免路徑。** 測試 fixture 等不屬於產品的 UI，只要寫進**已提交的** `.gitattributes`，就無需核准即可提交（需要 git 2.40 或更新版本）：
+
+```gitattributes
+fixtures/** ux-ui-exempt
+```
 
 可用 `UX_UI_GLOBS` 環境變數覆寫哪些檔案算作 UI。產出物存放在 `.ux-ui/` 之下；若不想提交它們，請將其加入 `.gitignore`。
 

@@ -36,7 +36,7 @@ imagination.**
 ## Evaluation criteria
 
 Judge two layers **separately**. The detailed bar lives in the skill's references:
-`skills/build/references/design-principles.md`.
+`${CLAUDE_PLUGIN_ROOT}/skills/build/references/design-principles.md`.
 
 **A. Correctness (blocking)** — any single violation fails the gate:
 1. Cognitive hierarchy (primary first, secondary dimmed).
@@ -73,4 +73,4 @@ FINDINGS:
 - Fix instructions must be implementable and specific (e.g. "card gap-2 → gap-4;
   title text-sm → text-base font-medium").
 - The severity → priority mapping and the APPROVED artifact format follow
-  `skills/build/references/review-rubric.md`.
+  `${CLAUDE_PLUGIN_ROOT}/skills/build/references/review-rubric.md`.

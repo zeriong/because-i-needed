@@ -38,6 +38,21 @@ The agents' `tools:` and SKILL.md reference MCP tools as `mcp__plugin_ux-ui_<ser
 - Keep the fast path that exits `0` immediately for anything that is not `git commit`.
 - **Fail open**: unparseable input, no command, not a git repository → allow (`exit 0`). Never wedge the user's shell (the intent stated in the script's comments).
 - Blocking is `exit 2` plus a stderr message. The stderr reaches the agent as the reason for the block.
+- `git commit` counts when a shell operator follows it directly (`git commit;`, `(git commit)`, `git commit>log`).
+  **Why (z-lab `ux-ui-lab/gate-and-paths-1.5.0-r3`, C01–C05, C11):** those forms passed without an approval.
+  Controls: an ordinary commit stays blocked (C06); `git commit-tree` and `git log --grep commit` are no commits (C07, C08).
+- `approve` takes the hash that `hash` printed before measuring and refuses any other; both refuse while a staged UI file
+  has unstaged edits. The hash is over raw index entries (modes, full blob ids, paths). **Why (C12–C15):** two sessions
+  share one index, so an approval covered what the other had staged; a binary file or a diff tool hid a change.
+- **The gate judges the UI the commit would hold, not only the present index.** `commit-roots.py` copies the index, adds the
+  UI files that the same call stages first or the commit takes itself, and the gate hashes that copy. The user's index and
+  object store stay untouched, and nothing from the command is run.
+  - **Why:** maintainer decision, 2026-12-28; `git commit -a` and `git add … && git commit` went through without an approval
+    (`gate-and-paths-1.5.0-r3` C16–C22, C32). Hashing the copy, instead of refusing the forms, lets approved UI and calls without
+    UI pass (C23–C27, C33, C34).
+  - Not seen, and in the README: aliases, scripts, `$VAR` paths, other staging commands, a file the same call writes first.
+- **Exemption is a committed `.gitattributes` entry (`ux-ui-exempt`), read from HEAD.** **Why:** the lab's specimens must not be
+  reviewed (z-lab Article 7), and committing makes the exemption visible in the history (C28–C31).
 - Keep the default extensions conservative: no bare `.ts`/`.js`/`.java`, no non-layout `.xml` (so backend-only commits are never blocked).
 - Keep the JSON parser fallback (`jq` → `python3` → `node`). Some environments have no `jq`.
 - Scripts keep their executable bit (git mode `100755`). A new script gets `chmod +x` before its commit.
@@ -53,7 +68,7 @@ t=$(mktemp -d) && git -C "$t" init -q && echo '<p/>' > "$t/a.html" && git -C "$t
 c='{"tool_input":{"command":"git commit -m x"}}'
 echo "$c" | CLAUDE_PROJECT_DIR="$t" bash "$G" 2>/dev/null; echo "exit=$?"          # 2 — unapproved UI commit blocked
 echo '{"tool_input":{"command":"ls"}}' | CLAUDE_PROJECT_DIR="$t" bash "$G"; echo "exit=$?"  # 0 — fast path
-(cd "$t" && bash "$G" approve demo >/dev/null)
+(cd "$t" && bash "$G" approve demo dir "$(bash "$G" hash)" >/dev/null)
 echo "$c" | CLAUDE_PROJECT_DIR="$t" bash "$G"; echo "exit=$?"                     # 0 — passes once this diff is approved
 rm -rf "$t"
 ```
@@ -68,6 +83,9 @@ If you changed the extensions, run it once more with a file of that extension.
 - Keep script commands in SKILL.md's host setup, with a plugin-root alias that works on both
   hosts. Backend references point to those commands. Never depend on a shell expanding an
   unset CLAUDE_PLUGIN_ROOT in a reference file.
+- An agent body names a plugin file as `${CLAUDE_PLUGIN_ROOT}/…`; the Codex adapter tells the main agent to fill it in.
+  **Why (`ux-ui-lab/gate-and-paths-1.5.0`, L01):** an agent runs in the user's project, where the relative path does not
+  exist: 0/4 directors opened their reference with it, 4/4 with the absolute path.
 - The gate's diagnostic names both web and mobile skills and both host invocation prefixes.
   Its exit semantics, extension list and staged-diff hash remain shared.
 - Both host manifests must declare the same four MCP servers inline; do not add a second

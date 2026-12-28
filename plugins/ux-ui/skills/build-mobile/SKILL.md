@@ -23,9 +23,10 @@ Code: the agent's `opus` alias is the newest, so first run
 not dispatch, do not substitute another model, and do not review the render yourself: tell the
 user the resolver's `latest-model:` message and stop that step.
 The commit-target resolver requires Python 3.8+. Check `python3 --version` before
-claiming the commit gate is active. Stage and approve the exact UI diff before a
-separate literal `git commit` call; shell aliases or dynamic command generation
-are outside this hook's static inspection.
+claiming the commit gate is active. Stage and approve the exact UI diff, then commit in a
+separate literal `git commit` call. The gate also counts what a call stages itself (`git add … && git commit`,
+`git commit -a`, `git commit <path>`): anything beyond the approved UI is refused. It cannot see
+shell aliases, generated commands, `$VAR` paths, or a file the same call writes first: don't combine those with a commit.
 
 The snapshot commands used by the backend reference are:
 
@@ -107,6 +108,10 @@ UI. The **one** place you pause for the user is backend selection in step 0.
   components/tokens/theme; match the surrounding code's style and the platform idiom.
 
 ### 3. Measure (mandatory — follow `references/mobile-measurement-protocol.md` exactly)
+- First stage this change's UI files by name and run, from the project root,
+  `"<plugin>/scripts/ui-commit-gate.sh" hash`. Record the printed hash in `context.md` and give it to the director: it
+  names what is being measured, and the approval is refused for anything else. Do this again on every cycle. If the
+  index holds UI files of another session, stop and say so; work in a separate worktree.
 - Drive the app to each required state and capture the device × orientation × state
   matrix using the backend chosen in step 0. Always capture **screenshots** (real pixels);
   add the a11y/view snapshot wherever the backend exposes one.
@@ -128,9 +133,9 @@ UI. The **one** place you pause for the user is backend selection in step 0.
   remaining blocking findings. Do **not** write an approval — the commit stays blocked.
 
 ### 6. Record approval (unblocks commit)
-- Only when the director returns `APPROVED`, stage your UI changes, then run from the
-  project root:
-  `"<plugin>/scripts/ui-commit-gate.sh" approve <feature-slug> .ux-ui/measure/<slug>/`
+- Only when the director returns `APPROVED`, run from the project root:
+  `"<plugin>/scripts/ui-commit-gate.sh" approve <feature-slug> .ux-ui/measure/<slug>/ <hash from step 3>`
+- It refuses when the staged UI is no longer what was measured → back to step 3.
 - This writes `.ux-ui/approvals/<hash>.json` bound to the staged UI diff hash. Any further
   UI edit changes the hash → re-run the loop.
 

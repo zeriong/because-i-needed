@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-1.4.1-blue" alt="Version"></a>
+  <a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-1.5.0-blue" alt="Version"></a>
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT"></a>
   <a href="https://docs.claude.com/en/docs/claude-code/plugins"><img src="https://img.shields.io/badge/Claude%20Code-Plugin-orange" alt="Claude Code Plugin"></a>
 </p>
@@ -160,7 +160,7 @@ plugins/ux-ui/
 ├── hooks/hooks.json                    # PreToolUse → 커밋 게이트
 ├── scripts/
 │   ├── latest-model.py                 # 아트 디렉터용 최신 모델 확인기
-│   ├── ui-commit-gate.sh               # 게이트: hash | approve <feature> [dir] | hook-block (웹 + 모바일 유형)
+│   ├── ui-commit-gate.sh               # 게이트: hash | approve <feature> <dir> <hash> | hook-block (웹 + 모바일 유형)
 │   └── mobile-snapshot.sh              # CLI 스냅샷 하네스: doctor | capture <ios|android> <dir> <label>
 ├── agents/
 │   ├── ux-ui-art-director.md           # 웹 아트 디렉터(실측 + 비평, Opus)
@@ -215,12 +215,19 @@ plugins/ux-ui/
 `PreToolUse` 훅이 모든 `Bash` 호출 전에 `ui-commit-gate.sh`를 실행한다:
 
 1. `git commit`이 아니면 통과(fast path).
-2. 스테이징된 UI 파일이 없으면 통과.
-3. UI 커밋이면 스테이징된 UI diff의 sha256을 계산하고
-   `.ux-ui/approvals/<hash>.json`에서 `verdict: APPROVED`를 찾는다.
+2. 커밋에 들어갈 UI 파일을 계산한다. 이미 스테이징된 파일과, 같은 호출이 직접 스테이징하는 파일
+   (`git add … && git commit`, `git commit -a`, `git commit <경로>`)이 모두 포함된다. 없으면 통과.
+3. 있으면 바로 그 UI의 sha256을 계산하고 `.ux-ui/approvals/<hash>.json`에서 `verdict: APPROVED`를 찾는다.
 4. 있으면 통과. 없으면 **exit 2**로 커밋을 막고 루프를 돌리라고 안내.
 
-승인이 diff 해시에 묶여 있으므로 이후 UI 수정은 무효화된다 — 게이트는 위조 불가하고 절대 낡지 않는다. 웹과 모바일 UI는 같은 게이트를 공유한다.
+승인이 그 해시에 묶여 있으므로 이후 UI를 수정하면 승인은 무효가 된다. 웹과 모바일 UI는 같은 게이트를 공유한다.
+게이트는 명령을 실행하지 않고 읽기만 한다. 그래서 셸 별칭, 커밋하는 스크립트, `$VAR` 경로, 다른 명령으로 스테이징한 파일(`git mv`, `git stash pop --index`), 같은 호출이 스테이징 직전에 쓴 파일은 보지 못한다.
+
+**예외 경로.** 테스트 fixture처럼 제품의 UI가 아닌 파일은, **커밋된** `.gitattributes`에 적어 두면 승인 없이 커밋된다(git 2.40 이상):
+
+```gitattributes
+fixtures/** ux-ui-exempt
+```
 
 무엇을 UI로 볼지는 `UX_UI_GLOBS` 환경변수로 재정의한다. 아티팩트는 `.ux-ui/` 아래에 있으니 커밋하고 싶지 않으면 `.gitignore`에 추가한다.
 

@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-1.4.1-blue" alt="Version"></a>
+  <a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-1.5.0-blue" alt="Version"></a>
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT"></a>
   <a href="https://docs.claude.com/en/docs/claude-code/plugins"><img src="https://img.shields.io/badge/Claude%20Code-Plugin-orange" alt="Claude Code Plugin"></a>
 </p>
@@ -160,7 +160,7 @@ plugins/ux-ui/
 ├── hooks/hooks.json                    # PreToolUse → コミットゲート
 ├── scripts/
 │   ├── latest-model.py                 # アートディレクター用の最新モデル解決
-│   ├── ui-commit-gate.sh               # ゲート: hash | approve <feature> [dir] | hook-block (Web + モバイルの形式)
+│   ├── ui-commit-gate.sh               # ゲート: hash | approve <feature> <dir> <hash> | hook-block (Web + モバイルの形式)
 │   └── mobile-snapshot.sh              # CLI スナップショットハーネス: doctor | capture <ios|android> <dir> <label>
 ├── agents/
 │   ├── ux-ui-art-director.md           # Web のアートディレクター (計測 + 批評、Opus)
@@ -215,11 +215,18 @@ plugins/ux-ui/
 `PreToolUse` フックが、すべての `Bash` 呼び出しの前に `ui-commit-gate.sh` を実行します。このゲートは:
 
 1. `git commit` 以外はすべて許可します（fast path）。
-2. ステージされた UI ファイルがないコミットは許可します。
-3. UI のコミットであれば、ステージされた UI の diff の sha256 を計算し、`verdict: APPROVED` を含む `.ux-ui/approvals/<hash>.json` を探します。
+2. コミットに入る UI ファイルを求めます。ステージ済みのファイルと、同じ呼び出しが自分でステージするファイル(`git add … && git commit`、`git commit -a`、`git commit <パス>`)の両方です。なければ許可します。
+3. あれば、その UI そのものの sha256 を計算し、`verdict: APPROVED` を含む `.ux-ui/approvals/<hash>.json` を探します。
 4. 見つかれば → 許可。見つからなければ → **exit 2** でコミットをブロックし、ループを実行するよう伝えるメッセージを表示します。
 
-承認は diff のハッシュに紐づいているため、その後に UI を編集すると承認は無効になります — ゲートは偽造できず、古くなることもありません。Web とモバイルの UI は同じゲートを共有します。
+承認はそのハッシュに紐づいているため、その後に UI を編集すると承認は無効になります。Web とモバイルの UI は同じゲートを共有します。
+ゲートはコマンドを読むだけで実行しません。そのため、シェルのエイリアス、コミットを行うスクリプト、`$VAR` のパス、ほかのコマンドでステージしたファイル(`git mv`、`git stash pop --index`)、同じ呼び出しがステージの直前に書いたファイルは見えません。
+
+**対象外のパス。** テスト用 fixture のように製品の UI ではないファイルは、**コミット済みの** `.gitattributes` に書いておけば承認なしでコミットできます(git 2.40 以降):
+
+```gitattributes
+fixtures/** ux-ui-exempt
+```
 
 どのファイルを UI とみなすかは、環境変数 `UX_UI_GLOBS` で上書きできます。アーティファクトは `.ux-ui/` の下に置かれるので、コミットしたくない場合は `.gitignore` に追加してください。
 
