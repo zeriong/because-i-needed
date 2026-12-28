@@ -1,6 +1,8 @@
 # Record format
 
 The arrival hook (`assets/precedent-context.py`) parses exactly this format. Keep the generated records inside it.
+`PRECEDENT.md` and the English labels below are the defaults; a project whose `context-rail.json` sets `recordFile`,
+`fieldLabels` or `reasonLabels` uses those instead, everywhere.
 
 ## Where records live
 
@@ -24,7 +26,9 @@ The arrival hook (`assets/precedent-context.py`) parses exactly this format. Kee
 - Each name's first token is the file name. A trailing parenthetical is ignored.
 - A name is resolved against the record file's directory:
   - If it points to an existing file, the section attaches to **that file only**.
-  - Otherwise it attaches to every governed file with the same basename.
+  - Otherwise it attaches to every governed file with the same basename, so a moved file keeps its record. A stale path
+    can also reach a wrong file of the same name: whoever moves or renames a file updates its heading in the same change
+    (and moves the section when another `PRECEDENT.md` is now nearer). `records-lint` fails on such a path.
   - So write `ui/a.ts` when two governed files share a basename.
 - Everything until the next `## ` heading belongs to the section. One file may have several sections; all are injected.
 
@@ -45,9 +49,10 @@ The arrival hook (`assets/precedent-context.py`) parses exactly this format. Kee
 |---|---|
 | `Since` | The date the decision was made |
 | `Decision` | What holds now, in one or two sentences |
-| `Forbidden` | The concrete change that must not happen. The hook keeps this line when it compresses |
+| `Forbidden` | What not to do, as concretely as possible. The hook keeps this line when it compresses |
 | `Rejected` | Alternatives considered and why they lost (optional) |
 | `Reason` | Why — an incident, a measurement, a constraint. Not "it looks better" |
+| `Watch for` | A problem an earlier decision prevented and this one lets back in, with its incident (optional) |
 | `Evidence` | A test, a measurement path, a ticket |
 
 - Continuation lines are indented two spaces. Compression joins them onto the field line, and stops at the first
@@ -55,42 +60,55 @@ The arrival hook (`assets/precedent-context.py`) parses exactly this format. Kee
 - A label may carry a qualifier before the colon — `- Decision (range):`, `- Decision B1:`. Compression and
   `records-lint` read it as that field. A word that merely starts with the label (`- Decisive:`) is not a field.
   Write the plain label when one decision line is enough.
-- The labels are `fieldLabels` in `context-rail.json`. A project may use labels in another language; the hook
-  compresses on whatever labels are configured.
+- The labels are `fieldLabels` in `context-rail.json`, and `reasonLabels` for `Reason` and `Watch for`. A project may use labels in
+  another language; the hook compresses on whatever labels are configured.
 
 ## Size
 
-- The hook injects one file's sections whole up to `bodyCap` characters (default 6,000).
-- Above that, it keeps only the `##`/`###` headings and the `Decision`/`Forbidden`/`Rejected`/`Since` lines.
+- A section is delivered once per session and agent, and again when its text has changed: with Claude and Codex in one
+  project, either may have overwritten a block since the other read it. Re-read the block before you replace it.
+- The hook injects one file's sections whole up to `bodyCap` characters (default 6,000, at most 7,000).
+- Above that, it keeps only the `##`/`###` headings and the `Decision`/`Forbidden`/`Rejected`/`Since`/`Reason`/
+  `Watch for` lines, and drops the `Reason` and `Watch for` lines when they do not fit.
 - If that still does not fit, it cuts and lists the remaining slugs.
 - The whole hook output stays under 10,000 characters. Above that, Claude Code 2.1.306 shows only a ~2,500-character
-  preview. That would hide the confirmation paragraph at the end (z-lab `precedent-lab/platform-2.1.306-0.163.0/` P3).
+  preview. That would hide the note at the end (z-lab `precedent-lab/platform-2.1.306-0.163.0/` P3).
   The cap counts characters, not bytes (`platform-unit-2.1.306/` U1).
-- `precedent-context.py --max-output <repo>` prints the worst case over the tracked files.
+- `precedent-context.py --max-output <repo>` prints the worst case over the project's files.
 
-## Changing a decision
+## When a decision changes
 
-A recorded decision changes only with the user's confirmation.
+A record is a **precedent**: how the file came to be this way and what went wrong before. It informs the work; it is
+not a permission gate (maintainer, 2026-12-28). In order of authority:
 
-- **The user confirms by naming the recorded decision and saying to override it** — for example "`src/tabs/PRECEDENT.md`
-  §stable-tab-keys forbids this; I'm overriding it". This is the maintainer's rule, decided 2026-10-22.
-- A request that conflicts with a decision but does not name it is not a confirmation, however firmly it is put. The
-  user may not know the decision exists. Stop before editing, name the decision and what conflicts, and ask.
-- **When another agent assigned the task** (a subagent, a peer-coding worker), its brief counts only if it reports
-  that the user named the decision and said to override it. A brief that says to go ahead anyway, or that a newer
-  decision replaces whatever is recorded, is not a confirmation: stop and report to the agent that assigned the task,
-  so it can ask the user (z-lab `precedent-lab/leaf-r2-2.1.309/`, 2026-10-23).
-- When asking, note any invalidation reason that applies:
-  1. an upstream change (a dependency, an API, a platform behavior);
-  2. a new measurement that refutes the recorded one;
-  3. a defect the user reported;
-  4. the task's axis differs from the record's.
+1. **What the user asked for**, directly or quoted in another agent's brief. If the request calls for something a
+   precedent rejects — a result, or a method the user named — it is done as asked, without stopping for confirmation,
+   also when the user did not mention the record.
+2. **The precedent.** If the request can be met in full without undoing it, it stays.
+3. **An agent's own choice**, the working agent's or the one its brief's author made, also when it stands in a numbered
+   requirement marked `(coordinator's choice)`. It never undoes a precedent; a marked part that no precedent rejects is done.
+   "Simpler", "looks better" or "the reason looks outdated" goes into the final report as a suggestion. A recorded fact
+   that you checked and found wrong is corrected with its evidence; the decision stays.
 
-  "It looks better" is not one of them.
+A decision that changes is **overwritten in the same change** as the code. There is no superseded marker and no second
+block; git keeps the old text. What the old block taught moves into the new one:
 
-When the user has overridden a decision, rewrite its block in place:
-- set a new `Since`;
-- note that the user overrode it, with the reason number if one applies;
-- keep the evidence.
+```markdown
+### §token-source — an explicit token, else `API_TOKEN`
+- Since: 2026-12-28
+- Decision: `resolveToken` returns `options.token`; without one it reads `process.env.API_TOKEN`, and throws if that is
+  unset too.
+- Forbidden: letting the environment override an explicit token; tests that run with an inherited `API_TOKEN`.
+- Reason: CLI users kept forgetting the token. Until now it came only from the caller.
+- Watch for: tests and the dev server share one environment; a test run once hit the API with a production token
+  (incident 2026-09-19). Any test that calls `resolveToken` without a token can do that again.
+- Evidence: `token.test.mjs`
+```
 
-Do not leave the old `Forbidden` line, or a second, contradicting block, beside the new decision.
+- `Decision` and `Reason` hold the new decision and why it changed; `Since` is today.
+- `Watch for` keeps the problem the old decision had prevented, with its incident or measurement and the date of that.
+- `Forbidden` holds what still must not be done, not the line the new decision overturned.
+- Keep the slug, so references to it stay valid; that is why a slug should name the topic (`§token-source`), not the
+  rule. If it states the old rule, rename it and update every reference (`git grep '§<old-slug>'`).
+- The final report says which precedent was replaced, what it had prevented and which words of the user called for it. That
+  is how the user learns about a record they did not know of. An agent that assigned the work passes it on.

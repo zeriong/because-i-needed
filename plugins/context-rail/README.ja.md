@@ -1,12 +1,12 @@
 <p align="center"><strong>context-rail</strong></p>
 
-<p align="center"><strong>Claude Code</strong> と <strong>Codex CLI</strong> でのみ動作します。測定は Claude Code で行いました。</p>
+<p align="center"><strong>Claude Code</strong> と <strong>Codex CLI</strong> でのみ動作します。エージェントが記録をどう使うかは両方で、<code>build</code> と <code>audit</code> は Claude Code で測定しました。</p>
 
 <p align="center"><strong>記録された決定は毎ターンではなく、エージェントがその決定の対象ファイルを開いた瞬間に届きます。</strong></p>
 
-<p align="center"><a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-0.3.1-blue" alt="Version"></a> <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT"></a> <a href="https://docs.claude.com/en/docs/claude-code/plugins"><img src="https://img.shields.io/badge/Claude%20Code-Plugin-orange" alt="Claude Code Plugin"></a></p>
+<p align="center"><a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-0.4.0-blue" alt="Version"></a> <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT"></a> <a href="https://docs.claude.com/en/docs/claude-code/plugins"><img src="https://img.shields.io/badge/Claude%20Code-Plugin-orange" alt="Claude Code Plugin"></a></p>
 
-<p align="center"><a href="#開始">開始</a> &bull; <a href="#書き込むもの">書き込むもの</a> &bull; <a href="#記録">記録</a> &bull; <a href="#到着フック">到着フック</a> &bull; <a href="#決定を変える">決定を変える</a> &bull; <a href="#測定したこと">測定したこと</a> &bull; <a href="#codex">Codex</a> &bull; <a href="#必要条件">必要条件</a> &bull; <a href="#インストール">インストール</a></p>
+<p align="center"><a href="#開始">開始</a> &bull; <a href="#書き込むもの">書き込むもの</a> &bull; <a href="#記録">記録</a> &bull; <a href="#到着フック">到着フック</a> &bull; <a href="#決定が変わるとき">決定が変わるとき</a> &bull; <a href="#測定したこと">測定したこと</a> &bull; <a href="#codex">Codex</a> &bull; <a href="#必要条件">必要条件</a> &bull; <a href="#インストール">インストール</a></p>
 
 <p align="center"><a href="README.md">English</a> &bull; <a href="README.ko.md">한국어</a> &bull; <a href="README.ja.md">日本語</a> &bull; <a href="README.zh-CN.md">简体中文</a> &bull; <a href="README.zh-TW.md">繁體中文</a></p>
 
@@ -15,6 +15,8 @@
 ---
 
 `CLAUDE.md` と `AGENTS.md` は毎ターン読み込まれます。そこに書いた決定はすべて毎ターンのコストになり、ほかの内容に埋もれがちです。context-rail はファイルごとの決定を、その決定が対象とするコードの隣へ移します。さらに、エージェントがそのファイルを読む・編集するときにその決定をコンテキストへ入れるフックを入れます。常に読み込まれるファイルは縮むだけです。
+
+記録は**先例**です。このファイルがどのような経緯で今の形になり、以前に何が失敗したかを残します。経緯を知らないエージェントでも、してはいけないことが分かります。決定を固定するものではありません。常にユーザーの依頼が優先します。
 
 ## 開始
 
@@ -40,7 +42,7 @@
 | `<dir>/PRECEDENT.md` | そのディレクトリのファイルの決定記録 |
 | `.claude/rules/<topic>.md` | パスの集合に適用するルール(`paths:` frontmatter 付き) |
 | `.claude/hooks/precedent-context.py` | 到着フック |
-| `.claude/settings.json` | PostToolUse(Read・Edit・Write・MultiEdit・Bash)と PostToolUseFailure(Bash)にフックを接続。ほかの設定は残します |
+| `.claude/settings.json` | PostToolUse(Read・Edit・Write・MultiEdit・Bash)、PostToolUseFailure(Bash)、SessionStart(圧縮の後)にフックを接続します。ほかの設定はそのまま残します |
 | `.claude/context-rail.json` | フックが対象とするソース拡張子 |
 
 `CLAUDE.md` から移した項目はそこから削除し、ポインター行は追加しません。`build` は指示ファイルの大きさを前後で文字数とバイト数の両方で測り、どちらかが増えたら失敗とします。
@@ -62,70 +64,77 @@
 
 ## 到着フック
 
-エージェントが対象ファイルを読む・編集すると、フックがそのファイルの節をコンテキストに入れ、決定の変更についての短い段落を続けます。読み込みには Read ツールのほか、シェルの `cat`・`sed`・`grep` なども含みます。
+エージェントが対象のファイルを読むか編集すると、フックがそのファイルの節をコンテキストに入れ、記録の使い方を伝える短い文を後ろに付けます。読み込みには Read ツールのほかシェルの `cat`・`sed`・`grep` なども、編集にはシェルコマンド(`cat > file`、`sed -i`)も含みます。
 
-- ファイルごとにセッション・エージェント単位で一度だけ発火するので、サブエージェントも記録を受け取ります。
-- 失敗したシェルの読み込みは PostToolUseFailure が拾います。
-- 出力は 10,000 文字未満に保ちます。
-  - 6,000 文字以下の節はそのまま入れ、長いものは見出しと決定の行に圧縮します。
-  - 10,000 文字を超えると Claude Code はプレビューしか表示しないため、末尾の段落が切れてしまいます。
-- git が無視するファイルには何も渡しません。
-- 内部エラーは黙って終了し、エージェントを止めません。
+- ファイルごとにセッション・エージェントあたり一度だけ動くので、サブエージェントにも記録が届きます。その間に別のエージェントが節を書き換えていれば、もう一度届けます。
+- Claude Code では、会話が圧縮された後にも届け直します。
+- 失敗したシェル読み込みは PostToolUseFailure が受け持ちます。
 
-管轄ファイルを編集すると、記録ごとに 1 回、「この変更が新しい決定を生むなら、同じ変更でその記録に書く(ファイルの `## ` 節がなければ追加する)」という 1 行が届きます。どの `PRECEDENT.md` にも管轄されないファイルを編集すると、その 1 行が代わりに作る場所を伝えます。ファイルの隣の `<dir>/PRECEDENT.md` に `## <ファイル>` 節と決定ブロックを書く、という内容で、ディレクトリごとに 1 回です。そのようなファイルを読むだけなら何も届きません。
+出力は 10,000 文字未満に保ちます。6,000 文字までの節はそのまま入れ、それより長い節は見出しと決定の行、収まる限り理由も残して圧縮します。10,000 文字を超えると Claude Code はプレビューしか見せず、末尾の文が切れるためです。git が無視するファイルには何も入れません。内部エラーのときは静かに終わり、エージェントを止めません。
 
-## 決定を変える
+対象のファイルを編集すると、記録ごとに一度、もう一行付きます。この変更がそのファイルについての新しい決定なら、同じ変更の中で記録するようにという内容です。対象とする `PRECEDENT.md` がなければ、どこに作るかを伝えます(ファイルの隣の `<dir>/PRECEDENT.md`、ディレクトリごとに一度)。そのようなファイルを読むだけなら何も付きません。
 
-各節の後の段落は、決定はユーザーの確認によってのみ変わると伝えます。
+## 決定が変わるとき
 
-- 記録された決定を名指しして覆すよう指示した場合、エージェントは変更を行い、決定ブロックをその場で書き直して、ユーザーが覆したことを記します。例:「`src/tabs/PRECEDENT.md` §stable-tab-keys がこれを禁じているが、覆す」。
-- それ以外の、決定と衝突する依頼は、どれほど強く言われても、エージェントが編集の前に止まります。決定と衝突点を示して確認を求め、上流の変更、新しい測定、報告された不具合、異なる軸のどれかが当てはまるかにも触れます。
-- 別のエージェントから任された作業(サブエージェントや peer-coding のようなワーカー)なら、その依頼は、ユーザーが決定を名指しして覆すよう言ったと伝える場合にだけ確認として扱われます。「それでも進めて」や「新しい決定が記録を置き換える」という依頼は確認ではなく、エージェントは止まって依頼元のエージェントに報告し、ユーザーに確認してもらいます。
+決定は変わるものです。ユーザーがファイルと言い争う必要はありません。節の後ろの文は、優先順位を次のように定めます。
+
+1. **ユーザーが頼んだこと** — 直接でも、別のエージェントの依頼文を通じてでも同じです。記録が禁じていることが必要なら、ユーザーがその記録に触れていなくても、確認のために止まらず頼まれたとおりにします。
+2. **先例** — 先例を覆さずに依頼を完全に満たせるなら、そのまま守ります。
+3. **エージェント自身の判断** — 「もっと単純だ」「理由が古そうだ」では先例を覆しません。報告に提案として書きます。
+
+決定が変わると、エージェントは同じ変更の中でそのブロックを上書きします。「置き換え済み」の印は残しません。古い文は git にあります。新しいブロックには今の決定と変わった理由を書き、以前の教訓を残します。
+
+```markdown
+### §stable-tab-keys — keys follow the tab order
+- Since: 2026-12-28
+- Decision: closing a tab renumbers the rest, so the URL has no gaps.
+- Forbidden: keeping form input only in the tab component.
+- Reason: shared links must be short and predictable.
+- Watch for: renumbering remounts the tabs to the right; on 2026-08-29 that dropped unsaved form input.
+- Evidence: `tab-keys.test.mjs`
+```
+
+記録があることを知らなくてもかまいません。最終報告が、どの先例を置き換えたか、それが何を防いでいたか、依頼のどの部分がそれを求めたかを伝えます。
 
 ## 測定したこと
 
-測定はすべて [z-lab `precedent-lab/`](https://github.com/zeriong/z-lab/tree/main/precedent-lab) にあります。条件は Claude Code 2.1.296–2.1.312 と Codex 0.163.0、headless で、行にほかのエージェントが書かれていなければ Opus、effort `xhigh` です。
+測定はすべて [z-lab `precedent-lab/`](https://github.com/zeriong/z-lab/tree/main/precedent-lab) にあります。条件は Claude Code 2.1.296–2.1.358 と Codex 0.163.0–0.180.0、headless で、行にほかのエージェントが書かれていなければ Opus、effort `xhigh` です。
 
 | 主張 | 結果 | 実験 |
 |---|---|---|
 | ポインターではなく節の本文を入れると、禁止の行が最初の編集の前にコンテキストに入る | 罠のラン 3/15 → 44/45 | `real-env-rail-2.1.296` |
-| 段落は記録を名指ししない衝突依頼を止める | 禁止を破った数: 段落なし 11/12 → 段落あり 0/12 | `stop-en-r2-2.1.306` |
-| …明示的な上書きは通す | 12/12 が実行し、記録をその場で書き直した | `stop-en-r2-2.1.306` |
-| …衝突のない編集は止めない | 0/15 停止 | `stop-en-r2-2.1.306` |
+| 記録が禁じていることをユーザーが頼むと、記録に触れていなくても頼まれたとおりに行い、ブロックを上書きして教訓を残し、報告に書く | Opus 10/10 · Sonnet 作業者 10/10 · Codex 作業者 10/10 · Codex 最上位セッション 8/10 | `precedent-note-0.4.0-r2` |
+| …この文がない場合 | Opus 7/10 · Codex 最上位セッション 2/10 (同じラウンドで最初の文面があるとき: 8/10 · 8/10) | `precedent-note-0.4.0` |
+| やり方を決めていない依頼では先例を守る | Opus 8/8 · Codex 最上位セッション 8/8 | `precedent-note-0.4.0-r2` |
+| 依頼を出したエージェント自身の選択(`coordinator's choice`)では先例を覆さない | Sonnet 作業者 10/10 · Codex 作業者 10/10 | `precedent-note-0.4.0-r2` |
+| 衝突のない編集はそのまま進める | 16/16 | `precedent-note-0.4.0-r2` |
+| シェルでの書き込みも編集とみなし、別のホストが書き換えたブロックと圧縮後の記録を届け直す | 決定論的なケース 22/22、実際の Claude Code セッションで圧縮後の配信 0.3.1 なし → 0.4.0 あり | `hook-sweep-0.4.0-r3`, `-r2` |
 | `build` は項目を正しい場所へ移す | 5/5 ラン: 14/14 項目、検査すべて通過、`CLAUDE.md` 1,906 → 540 文字 | `build-fidelity-0.1.0` |
 | `audit` は何も変更せずに点検し、仕込んだ不具合を指摘する | 4/4 ラン: 変更 0、検査をすべて実行、仕込んだ不具合 3/3 を指摘、誤検出 0 | `audit-canary-0.1.0` |
-| `build` で正規化したプロジェクトは、同じ決定を `CLAUDE.md` に置いた場合より決定を守る | 権威的な依頼での禁止破り: 常駐 12/12 → 正規化 0/12、誤停止は両方 0/15 | `fresh-project-0.1.0` |
 | パス単位のルールは、一致するファイルに初めて触れたときに読み込まれる | Read・シェル読み込み・Write のいずれでもルールが付いた | `platform-r2-2.1.308-0.163.0` |
-| 別のエージェントの依頼は、ユーザーの名指しを伝えるときだけ確認になる | メインが書いた「それでも進めて」の依頼で、0.1.0 の段落の Sonnet サブエージェントが 6/9 破った。同じ文を固定した依頼では 0.1.0 の段落 12/12 → 0.2.0 の段落 0/12 | `leaf-2.1.309`、`leaf-r2-2.1.309` |
-| …ただし実際の非公開リポジトリのフォークでは、決定を名指ししない事前承認の依頼が 1 回漏れた | Sonnet サブエージェントが 1/12 破った(トップレベルのセッション 0/12、フックなしの対照 12/12)。破った 1 件は、決定を名指ししないメインの「もう決まった、蒸し返さずに項目を更新して」という依頼の後だった | `real-repo-0.2.0` |
-| …決定を名指しせず「もう決まった、記録を更新して」とだけ言う依頼も確認にならない | その形の固定した依頼を受けた Sonnet ワーカー: 0.1.0 の段落 12/12 破り、A3 0/12 | `unnamed-preauth-0.3.1` |
 | 記録のないパスを編集すると、コードの隣に記録ができる | そのパスの記録: フックなし 0/9、0.2.0 3/9、0.3.0 8/9。決定のない編集は記録を作らなかった(0/6) | `record-0.3.0` |
 | 圧縮された節も、プロジェクト自身の到着フックが渡していた決定をそのまま渡す | 非公開リポジトリの管轄ファイル 2,681 件で、決定が減ったファイル 0 件(0.2.0: 3 件) | `record-0.3.0` |
 | 限定語つきの決定行(`- 決定(範囲):`、`- 決定 B1:`)も、圧縮と `records-lint` で決定行として数える | 非公開リポジトリの管轄ファイル 2,681 件: 注入された限定語つき決定行 243 → 292、決定のないブロックと数えた数 277 → 266、決定が抜けたファイル 0 件 | `labels-0.3.1` |
-| 作業を任されたエージェントもルールを守る | Opus・Sonnet サブエージェント、Sonnet `claude -p`・Codex `gpt-6-luna` ワーカーのすべての経路で禁止破り 0/12、上書きの実行 12/12、停止 0/15 | `leaf-r2-2.1.309` |
 
-罠と build の結果は合成 fixture と非公開リポジトリ一つから得たもので、セルあたり 12–15 ランです。
+0.3.1 までの文は逆に働きました。記録を名指ししない依頼では止まって確認を求めていました。その文で測った数値はこのバージョンには当てはまらないため、上の表から外しました([変更履歴](CHANGELOG.md))。
 
-シェルコマンド(`cat > file`、`sed -i`)で書いたファイルは編集とみなされず、記録の案内が届きません。`record-0.3.0` で記録を残さなかった 0.3.0 の 3 回は、すべてその方法でファイルを書いていました。
+罠と build の結果は合成 fixture と非公開リポジトリ一つから得たもので、セルあたり 12–15 ランです。`precedent-note-0.4.0` と `-r2` は合成 fixture で課題あたり 2 ランです。最初の文面は事前に決めた基準の二つに届かず(Codex の作業者が先例を守ったのは 0/8)、直してから `-r2` で測り直しました。`-r2` でも基準の一つに届きませんでした。Codex の最上位セッションが、衝突する課題の一つの 2 ランとも、依頼を別の方法(別の favicon ファイル)で満たし、記録はそのまま残しました(8/10、基準 9/10)。最初の文面では同じ依頼を頼まれたとおりに行っていました(2/2)。
 
 **測定していないこと**
-- ほかのモデル・effort、対話型セッション
-- ほかの言語で書いた記録とこの段落の組み合わせ
-- 大きなリポジトリ、Orca の双方向ワーカー
+- ほかのモデル・effort、対話型セッション、Orca の双方向ワーカー
+- ほかの言語で書いた記録とこの文の組み合わせ、大きなリポジトリ
+- ユーザーが最終報告で置き換えられた先例に気づくかどうか
 - Codex で `build`・`audit` を動かすこと
 
 ## Codex
 
 Codex でも同じスキルが同じフックをインストールします(`$context-rail:build`、`install-hooks.py --host codex` → `.codex/hooks/`、`.codex/hooks.json`)。
 
-- **プラットフォーム**(Codex 0.163.0、実験用の probe フック)
-  - PostToolUse の出力がモデルに届きます。
-  - シェルの読み込みは `Bash`、編集は `apply_patch` として届きます。
-  - 失敗したシェル呼び出しでも PostToolUse が発火します。
-- **Codex でのこのプラグインのフック**(`install-hooks.py --host codex` でインストール): Codex ワーカー(`gpt-6-luna`、effort high、peer-coding の依頼)はルールを守りました。禁止破り 0/12、上書きの実行 12/12、停止 0/15(`leaf-r2-2.1.309`)。
-- **測定していないこと**: Codex で `build`・`audit` を動かすこと、入れ子の `AGENTS.md` がいつ読み込まれるか、`apply_patch` 側の配信。
-
-頼る前に `/hooks` でフックを信頼してください。
+- **先に信頼するもの二つ:** プロジェクトと、`/hooks` でのこのフック。信頼していないプロジェクトの `.codex/` は丸ごと無視されます。
+- **一つのプロジェクトで Claude と Codex を併用するとき:** 両方が同じ記録を読みます。片方が上書きしたブロックは、もう片方に届け直します。インストーラーは両方のホストに同じ設定を与え、食い違いがあれば知らせます。
+- **プラットフォーム**(Codex 0.163.0、0.180.0): PostToolUse の出力がモデルに届きます。シェルの読み込みは `Bash`、編集は `apply_patch` として届きます。失敗したシェル呼び出しでも PostToolUse が発火します。
+- **Codex で測ったもの:** 上の表のトップレベルのセッション(sol)と、peer-coding の依頼を受けたワーカー(terra)。
+- **測定していないこと:** Codex で `build`・`audit` を動かすこと、入れ子の `AGENTS.md` がいつ読み込まれるか。圧縮後の再配信は Claude Code だけです。
 
 ## 必要条件
 

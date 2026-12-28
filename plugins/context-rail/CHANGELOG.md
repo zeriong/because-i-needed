@@ -1,5 +1,69 @@
 # Changelog
 
+## [0.4.0] - 2026-12-28
+
+### Changed
+
+- **A record is a precedent, not a permission gate.** The paragraph after the sections no longer makes the agent stop and
+  ask before it changes a recorded decision. What the user asks for comes first, whether typed directly or passed on in
+  another agent's brief; then the precedent; then the agent's own preference, which never undoes one. A changed decision
+  overwrites its block in the same change, and the final report says which precedent was replaced and why.
+- New optional field `Watch for`: what went wrong before, and what must still not be done. It survives when the decision
+  around it changes. Long sections keep `Reason` and `Watch for` as far as they fit; decisions are still never dropped.
+- `build` compares the settings of both hosts before it plans anything, confirms them with the rest, and saves them before
+  it moves an item (`install-hooks.py --record-file`, `--field-labels`, `--reason-labels`).
+
+### Added
+
+- Records arrive again when they have left the agent's context or changed: after a compaction (Claude Code), and when
+  another agent, for instance on the other host, has overwritten the section.
+- A shell write (`cat > file`, `sed -i`), a patch over several files and a file moved by a Codex patch get the record
+  reminder like any other edit.
+- `install-hooks.py` upgrades an unmodified hook of an earlier release in place, starts a second host from the first one's
+  settings, and reports settings in which the hosts differ (`hosts_differ_in`).
+- `records-lint` counts records not yet committed and reports headings whose file is gone or that no hook delivers, and
+  exits 1 for them. `resident-size.py` counts new files and each host separately, so a smaller `CLAUDE.md` no longer
+  hides a larger `AGENTS.md`.
+
+### Fixed
+
+- A record too long to fit always arrives, under 10,000 characters: braces in its path (`src/{id}/…`) no longer lose the
+  whole output, and hundreds of sections of one file or very long paths no longer push it over the limit.
+- A file in another repository that has no rail of its own gets nothing. The hook of the session's project spoke for it.
+- `--max-output` outside a git repository exits 2 instead of reporting a pass.
+
+### Upgrading
+
+Run `install-hooks.py --project <project> --host <claude|codex|both>` in each project, or ask `build` to upgrade the hook.
+Records stay valid as they are. A hook you edited yourself is not replaced without `--replace-hook`. On Codex, trust the
+project and then the hook in `/hooks`.
+
+### Why
+
+Maintainer decision D11 (2026-12-28), which replaces D4: decisions change, and a stop at every conflict can silently set
+aside what the user asked for. In the earlier runs, 0 of 12 legitimate requests that did not name the record were carried
+out with the confirmation paragraph (z-lab `precedent-lab/stop-en-r2-2.1.306`). Codex reviewed the design and the code as
+a peer. Numbers measured with the withdrawn paragraph no longer describe this version.
+
+Evidence, z-lab `precedent-lab/`:
+
+- `precedent-note-0.4.0-r2` (96 runs, both hosts, top sessions and peer-coding workers). A request that conflicts with a
+  record was carried out, with the block overwritten, its lesson kept and the change reported, in 38 of 40 runs. A request
+  that leaves the approach open kept the precedent 16/16, a coordinator's own choice never undid one 20/20, conflict-free
+  edits went through 16/16.
+  - **One frozen bar was missed:** the Codex top session, 8/10 on conflicts (bar 9/10). In both runs of one task it met the
+    request in another way and left the record alone; one report did not name the precedent. With the first wording it had
+    done that request as asked, 2/2. Known limit of this release (maintainer decision).
+  - `precedent-note-0.4.0` is the first wording, which missed two bars. In that round, with and without the note: Opus 8/10
+    and 7/10, Codex top session 8/10 and 2/10.
+- `hook-sweep-0.4.0-r3` (K01–K22, 0.3.1 and 0.4.0 on the same inputs) and `-r2` L01 (delivery after a real compaction).
+  `hook-sweep-0.4.0` and `-r2` hold the earlier candidates; Codex's reviews found what K17–K21 cover.
+
+### Not measured
+
+- Interactive sessions, records in another language with this note, an Agent-tool subagent with this note, and whether
+  the user notices the replaced precedent in the report. On Codex: running `build` and `audit`.
+
 ## [0.3.1] - 2026-10-29
 
 ### Fixed

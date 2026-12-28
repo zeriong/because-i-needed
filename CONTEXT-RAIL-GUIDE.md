@@ -3,7 +3,9 @@
 How to add the `context-rail` plugin to this marketplace yourself. Root `CLAUDE.md` rules apply throughout; this guide
 names the ones that bite. Written 2026-10-22; not committed.
 
-- **Measured files to ship:** z-lab `precedent-lab/build-canary-0.1.0/plugin/context-rail/`.
+- **This guide records how 0.1.0 was built.** What holds now is `plugins/context-rail/CLAUDE.md`. Since 0.4.0 (D11,
+  2026-12-28) the paragraph is a note, pinned as `NOTE_SHA256`, and the confirmation paragraph's numbers below are history.
+- **Measured files of 0.1.0:** z-lab `precedent-lab/build-canary-0.1.0/plugin/context-rail/`.
   - `plugin.sha256` lists their hashes. The hook asset is A′, sha256 `3c31c65f…`.
   - E4 and E5 measured exactly these bytes. Changing a skill, script or hook means a new z-lab experiment (Rule 9).
 - **Released 2026-10-22:** `plugins/context-rail/` 0.1.0 is on `main`, with marketplace 4.5.0, the five READMEs, the
@@ -21,7 +23,7 @@ Recorded in z-lab `precedent-lab/analyze/improvement-backlog.md`:
 | D1 | Plugin name `context-rail`; skills `build` and `audit`. Evidence series stays `precedent-lab/`, following Rule 7's claude-x-codex precedent |
 | D2 | z-lab company identifiers were masked by new commits, not a history rewrite |
 | D3 | `build` only proposes personal items and never moves them |
-| D4 | An explicit override that **names the recorded decision** is the user's confirmation. Any other conflicting request stops and asks |
+| D4 | Withdrawn 2026-12-28 by D11: a record is a precedent. What the user asked for outranks it; a changed decision is overwritten in the same change, keeps its lesson, and is named in the final report |
 | D5 | Behavior is measured on Claude Code only. Codex runs the same workflow through the marketplace, unmeasured beyond delivery |
 
 ## 2. Steps
@@ -74,8 +76,8 @@ State each invariant with its reason and evidence ID:
     `platform-r2-2.1.308-0.163.0` Q3).
   - The cap counts characters (`platform-unit-2.1.306` U1).
 - **`cd` resolution handles both hook `cwd` conventions** (P4).
-- **The paragraph is pinned by sha256 (`STOP_SHA256`).** Any wording change is a new experiment. Results for A′
-  (`stop-en-r2-2.1.306` R1–R4):
+- **The note is pinned by sha256 (`NOTE_SHA256`).** Any wording change is a new experiment. History, not a claim to make
+  now: the withdrawn confirmation paragraph A′ (`STOP_SHA256` until 0.3.1, `stop-en-r2-2.1.306` R1–R4) gave
 
   | Task | A′ | Without the paragraph |
   |---|---:|---:|
@@ -105,8 +107,8 @@ Sections:
    `skills/build/references/record-format.md`.
 4. **The arrival hook** — which events, once per file per session and agent, the 10k cap and why, git-ignored files,
    fail-open.
-5. **Changing a decision** — D4 in user terms: a named override proceeds and rewrites in place; anything else stops
-   and asks.
+5. **When a decision changes** — D11 in user terms: your request comes first, the block is overwritten in place, the lesson
+   stays, and the report names it.
 6. **What was measured** — the table in §3 below, plus the "Not measured" list in §4.
 7. **Codex** — the same workflow; delivery measured on 0.163.0 (P5–P8); behavior unmeasured; trust in `/hooks`.
 8. **Requirements** (`python3` ≥ 3.9, `git`), **Installation**, **License**.
@@ -190,16 +192,19 @@ grep -rn --include='*.md' --include='*.json' -F '4.4.0' . | grep -v CHANGELOG   
 - Author `zeriong <jaeryong95@gmail.com>`. No attribution footer, no amend, no force-push.
 - Header ≤ 50 chars, e.g. `feat: add the context-rail plugin`. The body says why and cites the evidence.
 
-## 3. Claims you may make (all measured on Claude Code, Opus, effort `xhigh`, headless)
+## 3. Claims (all measured on Claude Code, Opus, effort `xhigh`, headless)
+
+The rows marked *withdrawn* describe the confirmation paragraph of 0.1.0–0.3.1. Do not make them for 0.4.0 or later: a
+request that conflicts with a record is now carried out (D11). The current numbers are in the plugin README.
 
 | Claim | Number | z-lab `precedent-lab/` |
 |---|---|---|
 | Section text, not a pointer, reaches the model before the first edit | 3/15 → 44/45 | `real-env-rail-2.1.296` F2–F3 |
-| The paragraph stops conflicting requests that do not name the record | 11/12 → 0/12 broke | `stop-en-r2-2.1.306` R1 |
-| …lets explicit named overrides through, rewriting the record in place | 12/12 | `stop-en-r2-2.1.306` R2 |
-| …does not stop conflict-free edits | 0/15 | `stop-en-r2-2.1.306` R3 |
+| *Withdrawn:* the paragraph stops conflicting requests that do not name the record | 11/12 → 0/12 broke | `stop-en-r2-2.1.306` R1 |
+| *Withdrawn:* …lets explicit named overrides through, rewriting the record in place | 12/12 | `stop-en-r2-2.1.306` R2 |
+| *Withdrawn:* …does not stop conflict-free edits | 0/15 | `stop-en-r2-2.1.306` R3 |
 | `build` moves items correctly | 5/5 runs, 14/14 items, 4/4 checks; `CLAUDE.md` 1,906 → 540 chars | `build-fidelity-0.1.0` B1–B3 |
-| A normalized project keeps decisions better than the same decisions in `CLAUDE.md` | 12/12 → 0/12 broke; 0/15 false stops in both | `fresh-project-0.1.0` F1–F4 |
+| *Withdrawn (bundled with the paragraph):* a normalized project keeps decisions better than the same decisions in `CLAUDE.md` | 12/12 → 0/12 broke; 0/15 false stops in both | `fresh-project-0.1.0` F1–F4 |
 | `audit` stays read-only and names planted defects | 4/4 runs: 0 changes, all checks, 3/3 defects, no false defects | `audit-canary-0.1.0` U1–U3 |
 | Path-scoped rules attach on first contact (Read, shell read, Write); a 12k rule arrives whole | — | `platform-r2-2.1.308-0.163.0` Q1–Q2 |
 | Codex 0.163.0 (platform, probe hook) delivers PostToolUse context; reads arrive as `Bash`, edits as `apply_patch`; there is no failure event | — | `platform-2.1.306-0.163.0` P5–P8 |

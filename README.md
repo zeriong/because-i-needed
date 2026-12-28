@@ -114,13 +114,13 @@ Each plugin documents its Codex settings below. Models and effort can be selecte
 
 [Read the budget README →](plugins/budget)
 
-### [context-rail](plugins/context-rail) · `v0.3.1`
+### [context-rail](plugins/context-rail) · `v0.4.0`
 
-**Recorded decisions reach the agent when it opens the file they govern, not on every turn.** It moves file-specific decisions out of `CLAUDE.md`/`AGENTS.md` into `PRECEDENT.md` records beside the code, and installs a project hook that injects a file's decisions — with a paragraph that makes the agent stop and ask before overturning one — when the agent reads or edits the file.
+**Recorded decisions reach the agent when it opens the file they govern, not on every turn.** It moves file-specific decisions out of `CLAUDE.md`/`AGENTS.md` into `PRECEDENT.md` records beside the code, and installs a project hook that injects a file's decisions when the agent reads or edits the file. They arrive as precedents: how the code came to be this way and what went wrong before. What you ask for comes first; a changed decision overwrites its record, and the agent tells you which one it replaced.
 
-- **Use it when** your instruction files keep growing with decisions about specific files, or agents reverse a recorded decision because someone asked.
+- **Use it when** your instruction files keep growing with decisions about specific files, or agents that don't know the history repeat a mistake you already paid for.
 - **Entry:** `/context-rail:build` · `$context-rail:build`; `/context-rail:audit` · `$context-rail:audit` to check
-- **Heads-up:** the plugin adds no hooks of its own; `build` writes a hook and settings into your project after you confirm. Behavior is measured on Claude Code, and on a Codex worker for the paragraph.
+- **Heads-up:** the plugin adds no hooks of its own; `build` writes a hook and settings into your project after you confirm. `build` and `audit` are measured on Claude Code only; how agents use the records is measured on both hosts.
 
 [Read the context-rail README →](plugins/context-rail)
 
