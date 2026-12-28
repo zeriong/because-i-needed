@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-1.3.0-blue" alt="Version"></a>
+  <a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-1.4.0-blue" alt="Version"></a>
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT"></a>
   <a href="https://docs.claude.com/en/docs/claude-code/plugins"><img src="https://img.shields.io/badge/Claude%20Code-Plugin-orange" alt="Claude Code Plugin"></a>
 </p>
@@ -71,7 +71,7 @@ codex plugin add harness@because-i-needed
 ## 功能特色
 
 - **以事實為本的規則推導**——每條規則都來自對真實程式碼做出的 verdict，而不是範本。沒有 `file:line` 引用的主張一律捨棄。
-- **閘門優先的強制執行**——能以確定性方式檢查的規則，會成為 `review-gate.sh` 中以結束碼判定的閘門。只能定性判斷的規則則保留為建議性質（advisory），並在每次提示時呈現給 Claude。
+- **閘門優先的強制執行**——能以確定性方式檢查的規則，會成為 `review-gate.sh` 中以結束碼判定的閘門。只能定性判斷的規則則保留為建議性質（advisory），並在每次提示時呈現給 Claude。閘門會把分支上的提交與已暫存、未暫存和未追蹤的變更一起檢查；`--rule=<名稱>` 只執行一條規則。
 - **考量副作用的回歸**——建置期間只要套用任何修補，就會強制回到 Phase 1。harness 假設即使只改一行，也可能讓先前所有的 verdict 失效。
 - **雙審查者交叉檢查**——在宣告完成之前，建置流程會平行啟動一個 Opus 與一個 Sonnet 代理（全新產生、不共享上下文），並依六個品質面向彙整它們的 JSON 報告。
 - **Worse/better case 索引**——每條規則都附帶一份 `docs/conventions/<rule>.md`，內含你儲存庫中實際有問題的程式碼與實際的改良寫法，以及方便 grep 的關鍵字。

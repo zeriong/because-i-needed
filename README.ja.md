@@ -54,7 +54,7 @@ codex plugin add context-rail@because-i-needed
 
 ## プラグイン
 
-### [harness](plugins/harness) · `v1.3.0`
+### [harness](plugins/harness) · `v1.4.0`
 
 **テンプレートではなく、事実に基づく分析からプロジェクト専用の Claude Code・Codex ハーネスを構築します**。リポジトリの実際のレイヤー構成と関心の分離を読み取り、すべてのルールがあなたのコードの `file:line` を引用する形で導出したうえで、`project-rules`、決定論的な `review-gate.sh`、`UserPromptSubmit` フック、`harness-engineering` スキルを生成します。
 

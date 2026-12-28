@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-1.3.0-blue" alt="Version"></a>
+  <a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-1.4.0-blue" alt="Version"></a>
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT"></a>
   <a href="https://docs.claude.com/en/docs/claude-code/plugins"><img src="https://img.shields.io/badge/Claude%20Code-Plugin-orange" alt="Claude Code Plugin"></a>
 </p>
@@ -71,7 +71,7 @@ Generated harnesses resolve model/effort defaults from the current execution ses
 ## Features
 
 - **Fact-based rule derivation** — every rule comes from a verdict on real code, not a template. Claims without a `file:line` citation are discarded.
-- **Gate-first enforcement** — rules that can be checked deterministically become exit-code gates in `review-gate.sh`. Rules that can only be judged qualitatively are kept as advisory and surfaced to Claude on every prompt.
+- **Gate-first enforcement** — rules that can be checked deterministically become exit-code gates in `review-gate.sh`. Rules that can only be judged qualitatively are kept as advisory and surfaced to Claude on every prompt. The gate checks the branch's commits together with staged, unstaged and untracked changes; `--rule=<name>` runs one rule.
 - **Side-effect-aware regression** — any patch applied during the build forces a return to Phase 1. The harness assumes one changed line can invalidate every prior verdict.
 - **Two-reviewer cross-check** — before declaring done, the build fires one Opus and one Sonnet agent in parallel (fresh-spawn, no shared context) and synthesizes their JSON reports against six quality axes.
 - **Worse/better case indexing** — every rule ships with a `docs/conventions/<rule>.md` containing the actual problematic code from your repo and the actual better form, with grep-friendly keywords.
