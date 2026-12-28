@@ -4,8 +4,8 @@
     "name": "zeriong"
   },
   "metadata": {
-    "description": "Claude Code plugins built because I needed them — harness, ux-ui, peer-coding, free-hands",
-    "version": "4.11.0"
+    "description": "Claude Code plugins built because I needed them — harness, ux-ui, peer-coding, free-hands, dashboard, budget, context-rail",
+    "version": "4.12.0"
   },
   "plugins": [
     {
