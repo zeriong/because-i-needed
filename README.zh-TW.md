@@ -94,7 +94,7 @@ codex plugin add context-rail@because-i-needed
 
 [閱讀 free-hands 繁體中文 README →](plugins/free-hands/README.zh-TW.md)
 
-### [dashboard](plugins/dashboard) · `v0.3.0`
+### [dashboard](plugins/dashboard) · `v0.4.0`
 
 **用一行看到你開啟的每個 because-i-needed 模式。** 在 Claude Code 上，提示上方的一行會顯示每個已啟用的 because-i-needed 外掛所宣告的開關——peer-coding 的模式、free-hands 的目標、budget 的門檻，以及之後新增的任何開關——並附上設定它的層級。在 Codex 上則以命令呈現同樣的內容。
 

@@ -94,7 +94,7 @@ codex plugin add context-rail@because-i-needed
 
 [free-hands の日本語 README を読む →](plugins/free-hands/README.ja.md)
 
-### [dashboard](plugins/dashboard) · `v0.3.0`
+### [dashboard](plugins/dashboard) · `v0.4.0`
 
 **オンにしている because-i-needed のモードを、1行で確認できます。** Claude Code では、有効な because-i-needed プラグインが宣言したスイッチ — peer-coding のモード、free-hands の目標、budget の割合、あとから追加されるものも — を、それを設定しているレベルとともにプロンプトの上の1行に表示します。Codex ではコマンドで同じ内容を確認します。
 

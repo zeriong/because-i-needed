@@ -94,7 +94,7 @@ codex plugin add context-rail@because-i-needed
 
 [free-hands 한국어 README 보기 →](plugins/free-hands/README.ko.md)
 
-### [dashboard](plugins/dashboard) · `v0.3.0`
+### [dashboard](plugins/dashboard) · `v0.4.0`
 
 **켜 둔 because-i-needed 모드를 한 줄로 모두 확인합니다.** Claude Code에서는 프롬프트 위의 한 줄이 활성화된 because-i-needed 플러그인이 선언한 스위치를 모두 보여 줍니다 — peer-coding의 모드, free-hands 목표, budget 임계값, 이후 추가되는 것까지 — 값을 정한 수준과 함께 표시합니다. Codex에서는 같은 내용을 명령으로 확인합니다.
 

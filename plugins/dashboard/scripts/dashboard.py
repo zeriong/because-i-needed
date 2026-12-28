@@ -52,9 +52,12 @@ def claude_roots(enabled, cwd):
         name, _, market = key.partition("@")
         if market != MARKET or key not in enabled or not isinstance(entries, list):
             continue
-        local = [e for e in entries if isinstance(e, dict) and e.get("projectPath") and
-                 Path(cwd).resolve().is_relative_to(Path(e["projectPath"]).resolve())]
-        chosen = (local or [e for e in entries if isinstance(e, dict)])[:1]
+        entries = [e for e in entries if isinstance(e, dict)]
+        # The innermost project that holds cwd wins, then an install without a project; another project's never counts.
+        local = sorted((e for e in entries if e.get("projectPath") and
+                        Path(cwd).resolve().is_relative_to(Path(e["projectPath"]).resolve())),
+                       key=lambda e: len(Path(e["projectPath"]).resolve().parts), reverse=True)
+        chosen = (local or [e for e in entries if not e.get("projectPath")])[:1]
         if chosen and chosen[0].get("installPath"):
             roots[name] = Path(chosen[0]["installPath"])
     return roots
@@ -68,9 +71,10 @@ def codex_roots():
         lines = []
     enabled, table = set(), None
     for line in lines:
-        header = re.match(r'^\s*\[\s*plugins\."([^"]+)"\s*\]\s*$', line)
+        # TOML allows either quote; this reads the one table form Codex writes, without tomllib (Python 3.11).
+        header = re.match(r"""^\s*\[\s*plugins\s*\.\s*(?:"([^"]+)"|'([^']+)')\s*\]\s*(?:#.*)?$""", line)
         if header:
-            table = header.group(1)
+            table = header.group(1) or header.group(2)
             continue
         if line.strip().startswith("["):
             table = None
