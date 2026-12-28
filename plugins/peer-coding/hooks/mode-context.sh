@@ -14,8 +14,7 @@ mode="$(bash "$MODE_SH" get 2>/dev/null || echo off)"
 
 if [ "$mode" = "on" ]; then
   # Structured context is consumed by both hosts; plain stdout is not reliable on Codex.
-  cat <<'JSON'
-{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"[peer-coding: ON] For implementation work in this prompt, use the\n`peer-coding:run` skill (start at its \"Mode gate\"). Questions, explanations and\ntrivial edits may be handled directly — say so in one line. The user can turn this\noff with the `peer-coding:mode` skill (argument: off)."}}
-JSON
+  # printf, not a heredoc: a read-only sandbox refuses bash's temporary file.
+  printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"[peer-coding: ON] For implementation work in this prompt, use the\n`peer-coding:run` skill (start at its \"Mode gate\"). Questions, explanations and\ntrivial edits may be handled directly — say so in one line. The user can turn this\noff with the `peer-coding:mode` skill (argument: off)."}}'
 fi
 exit 0

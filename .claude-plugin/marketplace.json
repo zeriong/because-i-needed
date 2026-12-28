@@ -54,7 +54,7 @@
       "name": "peer-coding",
       "source": "./plugins/peer-coding",
       "description": "Claude × Codex peer orchestration: the two plan, build, and review each other's work as peers, with evidence-based triage, a rebuttal round, and shared project context across both vendors. Unofficial community plugin. (adds a UserPromptSubmit hook; silent when mode is off)",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "author": {
         "name": "zeriong"
       },

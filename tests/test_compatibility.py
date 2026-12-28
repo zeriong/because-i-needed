@@ -422,6 +422,69 @@ class CompatibilityTests(unittest.TestCase):
         self.assertEqual(run(args + ["--replace-hook"], self.repo).returncode, 0)
         self.assertNotIn("echo custom", hook.read_text())
 
+    def test_worktree_setup_adds_only_the_untracked_files_a_worktree_lacks(self):
+        identity = ["-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+        shared = self.repo / ".claude/skills/shared"
+        shared.mkdir(parents=True)
+        (shared / "SKILL.md").write_text("tracked")
+        (shared / "removed.md").write_text("tracked")
+        (self.repo / ".gitignore").write_text(".claude/skills/personal/\n.claude-x-codex/\n")
+        run(["git", "add", "-A"], self.repo).check_returncode()
+        run(["git", *identity, "commit", "-qm", "init"], self.repo).check_returncode()
+        personal = self.repo / ".claude/skills/personal/my notes"
+        personal.mkdir(parents=True)
+        (personal / "SKILL.md").write_text("ignored")
+        (shared / "local.md").write_text("untracked")
+        (shared / "SKILL.md").write_text("changed in the main tree")
+        (self.repo / ".claude-x-codex").mkdir()
+        (self.repo / ".claude-x-codex/context-manifest").write_text("copy .claude/skills\n")
+        linked = Path(self.temp.name) / "worker tree"
+        run(["git", "worktree", "add", "-q", str(linked), "-b", "worker"], self.repo).check_returncode()
+        (linked / ".claude/skills/shared/removed.md").unlink()  # its branch dropped this file
+        script = ROOT / "plugins/peer-coding/scripts/worktree-setup.sh"
+        for _ in range(2):  # running it again changes nothing
+            result = run(["bash", str(script), str(linked)], self.repo)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            skills = linked / ".claude/skills"
+            self.assertEqual((skills / "personal/my notes/SKILL.md").read_text(), "ignored")
+            self.assertEqual((skills / "shared/local.md").read_text(), "untracked")
+            self.assertEqual((skills / "shared/SKILL.md").read_text(), "tracked")
+            self.assertFalse((skills / "shared/removed.md").exists())
+
+    def test_peer_coding_scripts_need_no_temporary_file(self):
+        # bash 3.2 writes a heredoc or here-string to a temporary file; a read-only Codex sandbox refuses it.
+        for path in [*(ROOT / "plugins/peer-coding").glob("*/*.sh")]:
+            code = "\n".join(l for l in path.read_text().splitlines() if not l.lstrip().startswith("#"))
+            self.assertNotRegex(code, r"(?<!<)<<-?\s*['\"]?\w|<<<", path.name)
+
+    def test_worktree_setup_stays_inside_the_worktree_and_respects_its_branch(self):
+        def git(*args, cwd=None):
+            run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args], cwd or self.repo).check_returncode()
+        skills = self.repo / ".claude/skills"
+        for name in ("shared/a.md", "gone/SKILL.md", "plain.md"):
+            (skills / name).parent.mkdir(parents=True, exist_ok=True)
+            (skills / name).write_text("tracked")
+        git("add", "-A"); git("commit", "-qm", "skills")
+        linked, outside = Path(self.temp.name) / "wt", Path(self.temp.name) / "outside"
+        git("worktree", "add", "-q", str(linked), "-b", "worker")
+        git("rm", "-rq", ".claude/skills", cwd=linked)
+        outside.mkdir()
+        (linked / ".claude/skills").mkdir(parents=True)
+        (linked / ".claude/skills/shared").symlink_to(outside)
+        (skills / "shared/local.md").write_text("untracked")
+        (skills / "gone/local.md").write_text("untracked")
+        (skills / "staged.md").write_text("added, not committed")
+        git("add", ".claude/skills/staged.md")
+        (self.repo / ".claude-x-codex").mkdir()
+        (self.repo / ".claude-x-codex/context-manifest").write_text(
+            "copy .claude/skills/gone\ncopy .claude/skills\ncopy .claude/skills/plain.md\ncopy .claude/skills/shared/local.md\n")
+        result = run(["bash", str(ROOT / "plugins/peer-coding/scripts/worktree-setup.sh"), str(linked)], self.repo)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(list(outside.iterdir()), [])  # nothing written through the link
+        self.assertIn("behind a symlink", result.stdout)
+        got = sorted(str(p.relative_to(linked / ".claude/skills")) for p in (linked / ".claude/skills").rglob("*") if p.is_file())
+        self.assertEqual(got, ["gone/local.md", "staged.md"])  # not what the branch removed
+
     def test_linked_worktree_mode_exclusion_and_override_audit(self):
         # Reuse existing history in a disposable clone; never create a commit.
         main = Path(self.temp.name) / "main"

@@ -34,6 +34,11 @@ resolve() {
   echo "off default"
 }
 
+# Sets value and source. No here-string: bash writes one to a temporary file, which a read-only sandbox refuses.
+effective() {
+  source="$(resolve)"; value="${source%% *}"; source="${source#* }"
+}
+
 exclude_state_dir() {
   local exclude
   exclude="$(git -C "$ROOT" rev-parse --git-path info/exclude 2>/dev/null)" || return 0
@@ -53,7 +58,7 @@ case "$cmd" in
     resolve | cut -d' ' -f1
     ;;
   status)
-    read -r value source <<<"$(resolve)"
+    effective
     if [ "${1:-}" = "--json" ]; then
       g="$(read_flag "$USER_FILE")"; p="$(read_flag "$PROJECT_FILE")"
       case "$source" in
@@ -90,7 +95,7 @@ case "$cmd" in
     mkdir -p "$(dirname "$file")"
     echo "mode=$cmd" > "$file"
     [ "$file" = "$PROJECT_FILE" ] && exclude_state_dir
-    read -r value source <<<"$(resolve)"
+    effective
     echo "peer-coding mode: set $cmd in $file → effective: $value (source: $source)"
     if [ "$file" = "$USER_FILE" ] && [ "$value" != "$cmd" ]; then
       echo "  note: still $value here because $source overrides global — 'peer-coding:mode clear' to follow global"
@@ -99,7 +104,7 @@ case "$cmd" in
   clear)
     file="$(target_file "${1:-}")"
     rm -f "$file"
-    read -r value source <<<"$(resolve)"
+    effective
     echo "peer-coding mode: cleared $file → effective: $value (source: $source)"
     ;;
   *)

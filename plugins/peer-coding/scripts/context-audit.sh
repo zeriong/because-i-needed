@@ -104,7 +104,8 @@ echo
 echo "## 3. Hooks (enforcement that may bind only one vendor)"
 echo
 if command -v python3 >/dev/null 2>&1; then
-  python3 - <<'PY'
+  # An argument, not a heredoc: bash writes one to a temporary file, which a read-only sandbox refuses.
+  python3 -c '
 import json, os
 rows = []
 for f in (".claude/settings.json", ".claude/settings.local.json", ".codex/hooks.json"):
@@ -139,11 +140,11 @@ else:
     for r in rows:
         print("| " + " | ".join(str(x).replace("|", "\\|") for x in r) + " |")
     print()
-    print(".claude hooks apply to Claude; .codex hooks apply to Codex after hook trust.")
+    print(".claude hooks apply to Claude; .codex hooks apply to Codex in a trusted project, after hook trust.")
     print("Declarations do not prove runtime activation. Classify each: enforcement → move its check")
     print("into a shared gate script; context injection → cover it in the context pack;")
     print("convenience → ignore.")
-PY
+'
 else
   echo "python3 not found — inspect .claude/settings*.json and .codex/hooks.json manually."
 fi

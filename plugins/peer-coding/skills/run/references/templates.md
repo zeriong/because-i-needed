@@ -42,8 +42,13 @@ Rules checked by the gate that you won't see as hooks: <one line each>
 Files you may change: <paths>
 Files to read for patterns: <paths>
 Do not change: <paths or areas>
+Leave your changes uncommitted in the working tree; the coordinator commits them.
 ## Requirements
-<numbered, concrete>
+<numbered, concrete. Quote what the user asked for, with any method they named. Mark a choice you made
+  yourself "(coordinator's choice)"; put that mark on nothing the user asked for. Keep the paragraph below.>
+Follow each requirement, with one exception: where a recorded precedent (e.g. in a PRECEDENT.md) rejects a part marked
+"(coordinator's choice)" and the user's request can be met in full another way, keep the precedent, do it that way, and say
+so under Uncertain. What the user asked for comes first, even if it is marked wrongly.
 ## Constraints
 <conventions, libraries to use or avoid, relevant decisions from plan.md>
 ## Done when
@@ -53,6 +58,8 @@ Do not change: <paths or areas>
  Standalone: don't guess on scope — stay inside it and list the question under Uncertain.>
 ## Return format
 ### Changed files
+### Replaced precedents (each recorded decision you overwrote, e.g. in a PRECEDENT.md: path and section, old → new,
+                        what the old one had prevented, the user's words that called for it; "none" otherwise)
 ### Key decisions        (choices the spec didn't dictate)
 ### Uncertain            (assumptions, TODOs, unverified points)
 ### Gate result          (the done-when command and its outcome)

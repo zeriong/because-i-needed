@@ -42,7 +42,8 @@ before interpreting results.
    - **Instructions** — for each GAP directory, give the fix in the order
      `context-bridge.md` Layer 1 lists: the Codex fallback that needs no repo change
      (and whether `project_doc_fallback_filenames` in the user's Codex config already
-     covers it — the audit then marks the directory `ok (Codex fallback in user config)`),
+     mentions it — the audit then prints `CHECK`, not `ok`: open the effective
+     profile and project config and the file Codex would pick before you call the hosts aligned),
      then the pointer file you would create (content included). For
      "Claude reads only CLAUDE.md, Codex only AGENTS.md", say which one looks canonical
      and why, and ask.

@@ -305,11 +305,27 @@ the answer would change an approved decision or touch shared code the plan didn'
 cover. Under standalone transport, workers can't ask — their "Uncertain" section is
 where these land, and you resolve them at the task gate.
 
+**A child held by the budget plugin** did not fail and did not review anything, yet it can look finished: a held
+Codex reviewer returns schema-valid JSON with no findings, a held Claude child exits 0 with an empty result. When
+budget is on, run the check in transport-standalone.md, "Held by budget", before you read any return or review. If a
+child is held, don't retry it, count it as a cycle or replace its model: stop dispatching, ask the user, and go on
+only with their yes.
+
 ### 4. Task gate — Gate 2 (light, every task)
 1. Run the task's "done when" command and the plan's gate command in its worktree.
    The gate is what holds both vendors to rules that hooks enforce for only one.
-2. Check the diff stays inside the declared file scope.
-3. Resolve or log every "Uncertain" item.
+2. List every change, new files included (`git status --short --untracked-files=all`; a plain
+   `git diff` leaves new files out), and check that each one is inside the declared file scope.
+   Read a new file as part of the diff. Files `worktree-setup.sh` brought in are not the worker's.
+3. Resolve or log every "Uncertain" item. If the diff replaces a recorded decision (a `PRECEDENT.md` block, an
+   ADR), check it against what the user asked for: a replacement nobody asked for goes back as rework. Log each
+   one that stays, and name it with its risk in your final summary and the PR description, even when the
+   worker's report doesn't.
+4. Commit the accepted files yourself, in the task's worktree. Workers leave their changes
+   uncommitted (a sandboxed Codex worker can't write the repository's git directory), and a
+   merge takes only commits. Stage the in-scope paths by name, new files included, and check that
+   `git diff --cached --name-status` lists exactly the changes you accepted; after the commit,
+   `git diff --stat <feature branch>...cxc/<feature>/<id>` must show them.
 
 Pass → merge into the feature branch and unblock dependents. Fail → rework prompt to
 the same lane with the raw failing output. Two failures → the task moves to `main`.
