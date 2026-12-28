@@ -24,4 +24,8 @@ python3 "<plugin>/scripts/budget.py" off           # turn the gate off
 python3 "<plugin>/scripts/budget.py" status        # show the threshold and the last measured window
 ```
 
+On Codex the gate acts only after the user trusts budget's hooks in `/hooks`. After setting a threshold there, say so in
+one line unless a budget hook has already acted in this session: the threshold is saved, but nothing enforces it before
+that. While the gate holds the session, these commands still run when the user asks for them.
+
 A number outside 1–100 or anything else: say what the argument may be and run nothing.

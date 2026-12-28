@@ -104,7 +104,7 @@ Each plugin documents its Codex settings below. Models and effort can be selecte
 
 [Read the dashboard README →](plugins/dashboard)
 
-### [budget](plugins/budget) · `v0.1.1`
+### [budget](plugins/budget) · `v0.2.0`
 
 **Stop every running session at a share of your usage window you choose, and decide whether to go on.** Past the threshold, each session's next tool call waits for one question — "지정한 n%에 도달했습니다, 작업을 이어서 진행하시겠어요?" — on Claude Code in its own dialog (five-hour window), on Codex as the agent's last message (7-day window).
 

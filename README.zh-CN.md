@@ -104,7 +104,7 @@ codex plugin add context-rail@because-i-needed
 
 [查看 dashboard 简体中文 README →](plugins/dashboard/README.zh-CN.md)
 
-### [budget](plugins/budget) · `v0.1.1`
+### [budget](plugins/budget) · `v0.2.0`
 
 **在用量窗口达到你选定的比例时，让每个运行中的会话停下，并由你决定是否继续。** 超过阈值后，每个会话的下一次工具调用都会等待一个问题——“지정한 n%에 도달했습니다, 작업을 이어서 진행하시겠어요?”——在 Claude Code 中通过其自带对话框（五小时窗口），在 Codex 中作为智能体的最后一条消息（7 天窗口）。
 

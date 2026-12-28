@@ -27,6 +27,22 @@ Contents: the `mode` skill (Codex policy in `skills/mode/agents/openai.yaml`); a
   and stands aside. Claude Code names it by `$.session.id()`, which equals the hook input's `session_id`. **Why
   (`mod-interactive-2.1.299` I05; `budget-lab/run-0.1.0` R04, R07):** free-hands 0.3.0 blocked the question and, on
   Codex, the end of the turn.
+- A question lives only while it applies: `off`, a threshold above the usage, or a new window removes the pending file,
+  and a figure whose reset time has passed counts as no figure. **Why (z-lab `budget-lab/state-0.2.0-r4` W01–W09, W12):** a
+  leftover question kept Codex refusing work and free-hands' guards off, and last week's 99% stopped a new session.
+- Changing budget never needs a yes to spending, and only the user's own prompt allows a change: `off` when it says so,
+  `set <n>` when it names the number, `status` when it is about budget (Codex: `manage/<session>.json`, for that turn;
+  Claude Code: the text of `prompt.submit`, not of a notification or another plugin). `ABOUT_BUDGET` and `ASKS_OFF` are the
+  same patterns in `gate.py` and `register.ts` (a test compares them), and Python compiles them with `re.A`: its `\b` counts
+  Hangul as word characters, so "budget를 꺼 줘" did not name budget. **Why (`state-0.2.0-r4` W10, W11, W13–W25, L02):** a user who had said 아니오 could not turn the gate off; the first fix let a request for `status`
+  turn it off.
+- The patterns read words, not intent: a question that names both ("is budget off or still at 95?") allows `off` and
+  `set 95` for that turn. Kept on purpose: treating questions as read-only would hold "budget 꺼 줄래?", and the agent, which
+  reads the same prompt, still has to choose the command. `clear` and `remove` are not in `ASKS_OFF`: they usually have
+  another object ("show budget status and clear the terminal", W24). An agent that was not asked at all stays held.
+- `register.ts` finds the command by the folder names of an installed copy (`…/budget/<version>/scripts/budget.py`); a probe
+  must copy the plugin to such a path, and must set its own `XDG_CONFIG_HOME`. **Why:** without it a probe agent works on
+  the maintainer's real threshold (2026-12-28; nothing was changed).
 - An acknowledgement matches a window whose reset time is within 600 seconds. **Why (`budget-lab/run-0.1.0` R08 →
   `run-0.1.0-r2` R10–R12):** Codex's `resets_at` moved by one second between records and the session was asked again.
 - A session with nobody to ask (`$.ui.ask` rejects) and a dismissed dialog count as 아니오. **Why (decision D-B1,
@@ -45,6 +61,7 @@ PATCH for documentation.
 
 ## Evidence
 
-z-lab `budget-lab/run-0.1.0` (R01–R09) and `run-0.1.0-r2` (R10–R12); pre-build `budget-lab/codex-gate-0.1.0`
+z-lab `budget-lab/run-0.1.0` (R01–R09), `run-0.1.0-r2` (R10–R12) `state-0.2.0-r4` (W01–W25, L01, L02;
+`state-0.2.0`, `-r2` and `-r3` are earlier candidates); pre-build `budget-lab/codex-gate-0.1.0`
 (B01–B03), `codex-gate-0.1.0-r2` (B04–B08), `plugin-platform-lab/mod-dual-host-2.1.299` (M01–M07),
 `mod-interactive-2.1.299` (I01–I05). Decisions in `budget-lab/analyze/improvement-backlog.md`.

@@ -104,7 +104,7 @@ codex plugin add context-rail@because-i-needed
 
 [閱讀 dashboard 繁體中文 README →](plugins/dashboard/README.zh-TW.md)
 
-### [budget](plugins/budget) · `v0.1.1`
+### [budget](plugins/budget) · `v0.2.0`
 
 **在你選定的用量額度比例處停下每個執行中的工作階段，由你決定是否繼續。** 超過門檻後，每個工作階段的下一次工具呼叫都會等待一個問題——「지정한 n%에 도달했습니다, 작업을 이어서 진행하시겠어요?」——在 Claude Code 上以自己的對話框呈現（五小時額度），在 Codex 上則作為代理的最後一則訊息（7 天額度）。
 

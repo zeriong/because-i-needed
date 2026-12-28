@@ -104,7 +104,7 @@ codex plugin add context-rail@because-i-needed
 
 [dashboard 한국어 README 보기 →](plugins/dashboard/README.ko.md)
 
-### [budget](plugins/budget) · `v0.1.1`
+### [budget](plugins/budget) · `v0.2.0`
 
 **실행 중인 모든 세션을 직접 정한 사용량 창 비율에서 멈추고, 계속할지 결정합니다.** 임계값을 넘으면 각 세션의 다음 도구 호출이 질문 하나 — "지정한 n%에 도달했습니다, 작업을 이어서 진행하시겠어요?" — 를 기다립니다. Claude Code에서는 자체 대화상자(5시간 창), Codex에서는 에이전트의 마지막 메시지(7일 창)로 나옵니다.
 

@@ -6,6 +6,11 @@ import type { Register } from 'claude-code'
 
 const YES = '예'
 const NO = '아니오'
+const BUDGET_COMMAND =
+  /^\s*python3? (?:"[^"`$]*\/budget\/[^"`$]*scripts\/budget\.py"|[^"'\s;&|<>`$()]*\/budget\/[^"'\s;&|<>`$()]*scripts\/budget\.py) (set \d{1,3}|off|status(?: --json)?)\s*$/
+// The same two patterns are in scripts/gate.py.
+const ABOUT_BUDGET = /\bbudget\b|threshold|임계|사용량/i
+const ASKS_OFF = /\b(?:off|disable)\b|꺼|끄|끌|끔|해제|비활성|없애|オフ|無効|解除|关|關|取消|禁用|停用/i
 
 type Window = { kind: string; percentUsed: number; resetsAt?: string }
 type Host = {
@@ -44,6 +49,20 @@ function sameWindow(a: unknown, b: unknown): boolean {
   return Number.isFinite(gap) && gap <= 600
 }
 
+// A window that has already reset says nothing about the usage now: Claude Code reports the next one after a turn.
+function hasReset(resetsAt: string | undefined): boolean {
+  const at = resetsAt ? Date.parse(resetsAt) : Number.NaN
+  return Number.isFinite(at) && at <= Date.now()
+}
+
+// One budget.py command that the user's prompt asked for: `off` when it says so, `set` to a number it names.
+function isRequested(command: string, prompt: string): boolean {
+  const args = BUDGET_COMMAND.exec(command)?.[1]
+  if (!args || !ABOUT_BUDGET.test(prompt)) return false
+  if (args === 'off') return ASKS_OFF.test(prompt)
+  return args.startsWith('status') || (prompt.match(/\d+/g) ?? []).includes(args.slice('set '.length))
+}
+
 async function threshold($: Host, dir: string): Promise<number | null> {
   const percent = (await readJson($, `${dir}/budget.json`))?.percent
   return typeof percent === 'number' && Number.isInteger(percent) && percent >= 1 && percent <= 100 ? percent : null
@@ -52,6 +71,7 @@ async function threshold($: Host, dir: string): Promise<number | null> {
 export const register: Register = on => {
   let window: Window | undefined
   let turnId: string | undefined
+  let prompt = ''
   let asking: Promise<boolean> | undefined
 
   on('session.measure', async ($, e, next) => {
@@ -66,6 +86,12 @@ export const register: Register = on => {
     return next(e)
   })
 
+  // Only the person's own words count: a task notification or another plugin's prompt allows nothing.
+  on('prompt.submit', async ($, e, next) => {
+    if (['composer', 'bridge', 'sdk'].includes(e.origin.kind)) prompt = e.text
+    return next(e)
+  })
+
   on('turn.start', async ($, e, next) => {
     turnId = e.turnId
     return next(e)
@@ -73,10 +99,12 @@ export const register: Register = on => {
 
   on('tool.call', async ($, e, next) => {
     if (e.tool === 'AskUserQuestion') return next(e)
+    // Changing the threshold must not need a yes to spending more.
+    if (e.tool === 'Bash' && isRequested(e.command, prompt)) return next(e)
     const current = window
     const dir = await stateDir($)
     const n = await threshold($, dir)
-    if (n === null || !current || current.percentUsed < n) return next(e)
+    if (n === null || !current || current.percentUsed < n || hasReset(current.resetsAt)) return next(e)
     const sid = await $.session.id()
     const resetsAt = current.resetsAt ?? null
     if (sameWindow((await readJson($, `${dir}/budget/acks/${sid}.json`))?.resets_at, resetsAt)) return next(e)

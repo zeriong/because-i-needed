@@ -104,7 +104,7 @@
       "name": "budget",
       "source": "./plugins/budget",
       "description": "Usage gate: when the account's usage window reaches your threshold, every running session stops and asks whether to continue. (adds a Claude Code hooks module and Codex PreToolUse and UserPromptSubmit hooks)",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "author": {
         "name": "zeriong"
       },

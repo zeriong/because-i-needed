@@ -104,7 +104,7 @@ codex plugin add context-rail@because-i-needed
 
 [dashboard の日本語 README を読む →](plugins/dashboard/README.ja.md)
 
-### [budget](plugins/budget) · `v0.1.1`
+### [budget](plugins/budget) · `v0.2.0`
 
 **選んだ使用量ウィンドウの割合で、実行中のすべてのセッションを止め、続けるかどうかを尋ねます。** 割合を超えると、各セッションの次のツール呼び出しは、1つの質問 — "지정한 n%에 도달했습니다, 작업을 이어서 진행하시겠어요?" — への回答を待ちます。Claude Code では専用のダイアログ（5時間ウィンドウ）、Codex ではエージェントの最後のメッセージ（7日ウィンドウ）で尋ねます。
 
