@@ -42,7 +42,8 @@ Rules:
 
 ## APPROVED artifact (what the commit gate requires)
 
-When and only when the director returns `VERDICT: APPROVED`, the builder skill writes:
+When and only when the director returns `VERDICT: APPROVED`, the builder skill runs
+`ui-commit-gate.sh approve …`, which writes:
 
 `.ux-ui/approvals/<diff-hash>.json`
 
@@ -51,13 +52,13 @@ When and only when the director returns `VERDICT: APPROVED`, the builder skill w
   "verdict": "APPROVED",
   "feature": "<feature-slug>",
   "diffHash": "<sha256 of the staged UI diff — see gate script>",
-  "measuredCells": ["default__desktop", "hover__desktop", "..."],
-  "lighthouse": { "performance": 0, "accessibility": 0, "bestPractices": 0 },
-  "remainingMinors": ["..."],
-  "approvedAtEpoch": <unix seconds>,
-  "measureDir": ".ux-ui/measure/<feature-slug>/"
+  "measureDir": ".ux-ui/measure/<feature-slug>/",
+  "approvedAtEpoch": <unix seconds>
 }
 ```
+
+What was measured, the Lighthouse scores and the minors left open stay in the measurement
+directory it names (`snapshots.md`, `signals.md`, `context.md`).
 
 The `diffHash` binds the approval to the exact code being committed: if the UI diff
 changes after approval, the hash no longer matches and the gate blocks again. This is

@@ -53,6 +53,8 @@ default_branch: <the repository's default branch>
   `goal.<YYYYMMDD-HHMM>.md` and start the new one. Either way set `owner:` to this session's id — if another session
   owned the run, it moves here and that session's hooks stop acting on it.
 - A paused goal and the command again → set `status: active`, set `owner:` to this session's id, and continue it.
+- Resuming a goal whose `iterations` has reached `max_iterations` → raise `max_iterations` by 40 as well and keep
+  `iterations`: the user asked for the run to go on, and at the limit the guard stays off.
 
 ## 2. Hooks and the session goal
 
@@ -112,8 +114,10 @@ Five read-only roles answer the same brief independently:
 | `trend-tracker` | what changed recently — releases, deprecations, new practice, with dates |
 | `devils-advocate` | the strongest case against the leading option |
 
-1. Write `.free-hands/panel/<NN>-<slug>/brief.json`: `question`, `options` (`[{"id": "A", "text": "…"}, …]`), `goal`,
-   `constraints` (include the hard limits), `files` (absolute paths that matter).
+1. Write `.free-hands/panel/<NN>-<slug>/brief.json` — a new `<NN>` for every question, written once before the
+   dispatch (the tally ignores replies older than the brief): `question`, `options`
+   (`[{"id": "A", "text": "…"}, …]`), `goal`, `constraints` (include the hard limits), `files` (absolute paths that
+   matter).
 2. Resolve the newest model of every role right before each round and each retry:
    `python3 "<plugin>/scripts/panel.py" models --host claude` (or `--host codex`). A role whose entry shows `error`
    is not dispatched and counts as missing — never substitute another model.

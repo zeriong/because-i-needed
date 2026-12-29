@@ -1,7 +1,8 @@
 # Classifying resident items
 
 Every item inventoried in Phase 1 gets exactly one disposition. Decide with evidence (a `file:line` in the code, the
-config, or the item's own text), never from recall.
+config, or the item's own text), never from recall. `PRECEDENT.md` below stands for the project's record file: the
+`recordFile` of its `context-rail.json` when that names another.
 
 | Disposition | Test | Destination |
 |---|---|---|
@@ -23,6 +24,9 @@ config, or the item's own text), never from recall.
   globs that match nothing instead of writing them.
 - **Records need real files.** Every `## <file>` heading must name a governed file; `records-lint.py` must report no
   orphan headings after generation.
+- **A file reads one record file, the nearest.** If a decision names several files and one of them has a nearer
+  `PRECEDENT.md` than the record's directory, that file never receives it (`unreached_names` in `records-lint.py`).
+  Keep such a decision resident, or write it into each of those nearer records when the copies are short.
 - **Moving is removing.** An item moved out of a resident file is deleted there in the same change; a pointer line
   in its place is not added. The arrival hook is the pointer.
 - **Resident never grows.** Measure before and after with `resident-size.py`; the total must not grow in characters

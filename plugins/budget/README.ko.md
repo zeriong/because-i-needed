@@ -4,7 +4,7 @@
 
 <p align="center"><strong>사용량 창의 비율을 정해 두면, 그 비율에 도달했을 때 실행 중인 모든 세션이 멈추고 계속할지 묻습니다.</strong></p>
 
-<p align="center"><a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-0.1.1-blue" alt="버전"></a> <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="라이선스: MIT"></a> <a href="https://docs.claude.com/en/docs/claude-code/plugins"><img src="https://img.shields.io/badge/Claude%20Code-Plugin-orange" alt="Claude Code 플러그인"></a></p>
+<p align="center"><a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-0.2.0-blue" alt="버전"></a> <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="라이선스: MIT"></a> <a href="https://docs.claude.com/en/docs/claude-code/plugins"><img src="https://img.shields.io/badge/Claude%20Code-Plugin-orange" alt="Claude Code 플러그인"></a></p>
 
 <p align="center"><a href="#시작하기">시작하기</a> &bull; <a href="#동작-방식">동작 방식</a> &bull; <a href="#설정과-상태">설정과 상태</a> &bull; <a href="#한계와-상태">한계와 상태</a> &bull; <a href="#요구사항">요구사항</a> &bull; <a href="#설치">설치</a></p>
 
@@ -39,6 +39,7 @@ budget은 계정이 보고하는 사용량 창을 지켜보다가, 사용자가 
 
 - `~/.config/because-i-needed/budget.json`(`$XDG_CONFIG_HOME`이 설정돼 있으면 그 아래): `{"percent": 80}`. `/budget:mode`가 쓰고 `off`가 지웁니다.
 - `~/.config/because-i-needed/budget/`: 세션의 질문이 열려 있는 동안 `pending/<session>.json`, 한 창에 대해 예를 답한 뒤 `acks/<session>.json`, 호스트가 마지막으로 보고한 창을 담은 `usage.json`(dashboard가 보여 줍니다).
+- 열린 질문은 창이 초기화되거나, 임계값을 현재 사용량보다 높이거나, `off`로 끄면 사라집니다. 세션이 붙잡혀 있는 동안에도 요청할 수 있습니다. `off`라고 하거나 새 숫자를 말하면 됩니다.
 - 새 창이 시작되면 다시 묻습니다. 초기화 시각이 몇 초 움직이는 정도는 같은 창으로 봅니다. Codex가 보고하는 초기화 시각이 읽을 때마다 1초씩 달라지기 때문입니다.
 
 ## 한계와 상태

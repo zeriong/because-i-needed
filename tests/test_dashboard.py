@@ -57,14 +57,29 @@ class DashboardTest(unittest.TestCase):
         (self.tmp / "claude" / "settings.json").write_text(json.dumps({"enabledPlugins": {"off@because-i-needed": True}}))
         self.assertEqual([e["plugin"] for e in self.run_dashboard("--host", "claude")["entries"]], ["off"])
 
+    def test_claude_never_runs_another_projects_install(self):
+        cache = self.tmp / "claude" / "plugins" / "cache"
+        value = lambda name: str(fake_plugin(cache / name, "alpha", [self.entry(name)]))
+        away = {"scope": "project", "projectPath": str(self.tmp / "elsewhere"), "installPath": value("away")}
+        user = {"scope": "user", "installPath": value("user")}
+        outer = {"scope": "project", "projectPath": str(self.tmp), "installPath": value("outer")}
+        inner = {"scope": "local", "projectPath": str(self.repo), "installPath": value("inner")}
+        for installs, want in (([away, user], ["user"]), ([away], []), ([away, user, outer], ["outer"]),
+                               ([outer, inner, user], ["inner"])):
+            (self.tmp / "claude" / "plugins" / "installed_plugins.json").write_text(json.dumps(
+                {"version": 2, "plugins": {"alpha@because-i-needed": installs}}))
+            out = self.run_dashboard("--host", "claude", "--enabled", "alpha@because-i-needed")
+            self.assertEqual([e["value"] for e in out["entries"]], want)
+
     def test_codex_reads_config_and_the_newest_cached_version(self):
         cache = self.tmp / "codex" / "plugins" / "cache" / "because-i-needed" / "alpha"
         fake_plugin(cache / "0.9.0", "alpha", [self.entry("old")])
         fake_plugin(cache / "0.10.0", "alpha", [self.entry("new")])
-        (self.tmp / "codex" / "config.toml").write_text(
-            '[plugins."alpha@because-i-needed"]\nenabled = true\n\n[plugins."beta@because-i-needed"]\nenabled = false\n')
-        out = self.run_dashboard("--host", "codex")
-        self.assertEqual([e["value"] for e in out["entries"]], ["new"])
+        for header in ('[plugins."alpha@because-i-needed"]', "[plugins.'alpha@because-i-needed']", '[ plugins . "alpha@because-i-needed" ]'):
+            (self.tmp / "codex" / "config.toml").write_text(
+                header + ' # a note\nenabled = true\n\n[plugins."beta@because-i-needed"]\nenabled = false\n')
+            out = self.run_dashboard("--host", "codex")
+            self.assertEqual([e["value"] for e in out["entries"]], ["new"], header)
 
     def test_icons_levels_and_details_are_shown(self):
         root = fake_plugin(self.tmp / "dev" / "alpha", "alpha", [dict(self.entry("on"), icon="🧪"),

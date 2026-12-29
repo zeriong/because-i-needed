@@ -50,11 +50,11 @@ codex plugin add context-rail@because-i-needed
 
 설치 스크립트의 기본 대상은 Claude Code이며, `--host codex`로 Codex를 선택합니다. Codex는 사용자 범위로 설치하므로 `--scope`를 생략하거나 `--scope user`를 사용하세요. project/local 범위는 거부합니다. 스킬·스크립트·작업 절차를 공유하고 플러그인별 Codex 명세를 함께 제공합니다. Codex에서는 자체 질문 도구와 독립 에이전트를 사용합니다. 하네스는 `.codex/hooks.json`, `.codex/hooks/`, `.codex/scripts/review-gate.sh`, `.codex/scripts/latest-model.py`, `.agents/skills/`를 생성하며 기존 Claude 파일을 보존합니다. UI 실측에는 해당 브라우저·모바일 도구가 필요합니다. 자세한 내용은 각 플러그인의 Codex 절을 참고하세요.
 
-각 플러그인의 Codex 절에서 설정 방법을 제공합니다. 작성자·검토자별 모델과 추론 강도를 지정할 수 있고, 설정하지 않은 역할은 현재 세션 제품군의 최신 모델로 실행됩니다. 하네스는 Claude·Codex·양쪽 구성을 생성할 수 있습니다. CXC는 기존 교차 벤더 모델 라우팅을 유지합니다. 브라우저·기기 요건과 훅 신뢰 설정은 여전히 필요합니다.
+각 플러그인의 Codex 절에서 설정 방법을 제공합니다. 작성자·검토자별 모델과 추론 강도를 지정할 수 있고, 설정하지 않은 역할은 현재 세션 제품군의 최신 모델로 실행됩니다. 단, ux-ui의 아트 디렉터는 최신 Terra를 `medium` 추론 강도로 사용합니다. 하네스는 Claude·Codex·양쪽 구성을 생성할 수 있습니다. CXC는 기존 교차 벤더 모델 라우팅을 유지합니다. 브라우저·기기 요건과 훅 신뢰 설정은 여전히 필요합니다.
 
 ## 플러그인
 
-### [harness](plugins/harness) · `v1.3.0`
+### [harness](plugins/harness) · `v1.4.0`
 
 **템플릿이 아니라 사실 기반 분석으로 프로젝트 맞춤 Claude Code·Codex 하네스를 만듭니다.** 레포의 실제 계층·관심사 분리를 직접 읽고, 모든 룰이 내 코드의 `file:line`을 인용하도록 도출한 뒤, `project-rules`, 결정론적 `review-gate.sh`, `UserPromptSubmit` 훅, `harness-engineering` 스킬을 생성합니다.
 
@@ -63,7 +63,7 @@ codex plugin add context-rail@because-i-needed
 
 [harness 한국어 README 보기 →](plugins/harness/README.ko.md)
 
-### [ux-ui](plugins/ux-ui) · `v1.4.1`
+### [ux-ui](plugins/ux-ui) · `v1.6.0`
 
 **웹과 모바일 UI를 실제 렌더 실측으로 만듭니다.** 실제 스크린샷을 캡처하고(웹은 chrome-devtools, React Native / Flutter / iOS / Android는 모바일 MCP 또는 CLI 스냅샷 하네스), 아트 디렉터 에이전트가 그 실측 스냅샷을 비평하게 하며, 정확하고 우아해질 때까지 반복한 뒤, 스테이징된 diff 그대로 APPROVED 되기 전까지 UI의 `git commit`을 막습니다.
 
@@ -73,7 +73,7 @@ codex plugin add context-rail@because-i-needed
 
 [ux-ui 한국어 README 보기 →](plugins/ux-ui/README.ko.md)
 
-### [peer-coding](plugins/peer-coding) · `v1.2.0`
+### [peer-coding](plugins/peer-coding) · `v1.3.0`
 
 **Claude × Codex 동료 오케스트레이션.** 메인 에이전트가 계획하고 모든 관문을 판단하며, 작업을 빠른 Claude 워커나 대량 처리용 Codex 워커에 보내며, 워커의 모델과 추론 강도는 사용자가 선택하고(Claude Code `/config` 또는 `/peer-coding:mode`), 두 벤더가 서로의 작업을 리뷰합니다 — 메인 에이전트 자신의 계획도 포함됩니다. 반론은 한 번이고, 판정은 역할이 아니라 증거가 합니다. 감사 기능이 두 벤더가 같은 프로젝트 지침에서 출발하는지 확인합니다. 비공식 커뮤니티 플러그인입니다.
 
@@ -83,7 +83,7 @@ codex plugin add context-rail@because-i-needed
 
 [peer-coding 한국어 README 보기 →](plugins/peer-coding/README.ko.md)
 
-### [free-hands](plugins/free-hands) · `v0.7.0`
+### [free-hands](plugins/free-hands) · `v0.8.0`
 
 **유한한 목표를 질문이나 중단 없이 체크리스트 끝까지 처리합니다.** 사용자가 결정할 사안은 다섯 역할 패널이 검토하고 메인 에이전트가 증거를 바탕으로 결정합니다.
 
@@ -94,7 +94,7 @@ codex plugin add context-rail@because-i-needed
 
 [free-hands 한국어 README 보기 →](plugins/free-hands/README.ko.md)
 
-### [dashboard](plugins/dashboard) · `v0.3.0`
+### [dashboard](plugins/dashboard) · `v0.4.0`
 
 **켜 둔 because-i-needed 모드를 한 줄로 모두 확인합니다.** Claude Code에서는 프롬프트 위의 한 줄이 활성화된 because-i-needed 플러그인이 선언한 스위치를 모두 보여 줍니다 — peer-coding의 모드, free-hands 목표, budget 임계값, 이후 추가되는 것까지 — 값을 정한 수준과 함께 표시합니다. Codex에서는 같은 내용을 명령으로 확인합니다.
 
@@ -104,7 +104,7 @@ codex plugin add context-rail@because-i-needed
 
 [dashboard 한국어 README 보기 →](plugins/dashboard/README.ko.md)
 
-### [budget](plugins/budget) · `v0.1.1`
+### [budget](plugins/budget) · `v0.2.0`
 
 **실행 중인 모든 세션을 직접 정한 사용량 창 비율에서 멈추고, 계속할지 결정합니다.** 임계값을 넘으면 각 세션의 다음 도구 호출이 질문 하나 — "지정한 n%에 도달했습니다, 작업을 이어서 진행하시겠어요?" — 를 기다립니다. Claude Code에서는 자체 대화상자(5시간 창), Codex에서는 에이전트의 마지막 메시지(7일 창)로 나옵니다.
 
@@ -114,13 +114,13 @@ codex plugin add context-rail@because-i-needed
 
 [budget 한국어 README 보기 →](plugins/budget/README.ko.md)
 
-### [context-rail](plugins/context-rail) · `v0.3.1`
+### [context-rail](plugins/context-rail) · `v0.4.0`
 
-**기록된 결정이 매 턴이 아니라, 에이전트가 그 결정이 관할하는 파일을 열 때 도착합니다.** 파일별 결정을 `CLAUDE.md`/`AGENTS.md`에서 코드 옆 `PRECEDENT.md` 기록으로 옮기고, 에이전트가 그 파일을 읽거나 고칠 때 결정을 넣어 주는 프로젝트 훅을 설치합니다. 결정 뒤에는 뒤집기 전에 멈추고 묻게 하는 단락이 붙습니다.
+**기록된 결정이 매 턴이 아니라, 에이전트가 그 결정이 관할하는 파일을 열 때 도착합니다.** 파일별 결정을 `CLAUDE.md`/`AGENTS.md`에서 코드 옆 `PRECEDENT.md` 기록으로 옮기고, 에이전트가 그 파일을 읽거나 고칠 때 결정을 넣어 주는 프로젝트 훅을 설치합니다. 결정은 선례로 도착합니다. 코드가 어떤 과정을 거쳐 지금 모습이 됐고 전에 무엇이 잘못됐는지를 알려 줍니다. 언제나 사용자의 요청이 먼저이고, 결정이 바뀌면 기록을 덮어쓴 뒤 어떤 선례를 바꿨는지 알려 줍니다.
 
-- **이럴 때** 지시 파일이 특정 파일에 관한 결정으로 계속 불어날 때, 또는 에이전트가 요청 하나로 기록된 결정을 뒤집을 때.
+- **이럴 때** 지시 파일이 특정 파일에 관한 결정으로 계속 불어날 때, 또는 그간의 맥락을 모르는 에이전트가 이미 겪은 실수를 되풀이할 때.
 - **진입점:** `/context-rail:build` · `$context-rail:build`, 점검은 `/context-rail:audit` · `$context-rail:audit`
-- **참고:** 플러그인 자체는 훅을 추가하지 않습니다. `build`가 확인을 받은 뒤 프로젝트에 훅과 설정을 씁니다. 행동 효과는 Claude Code에서, 단락은 Codex 작업자에서도 쟀습니다.
+- **참고:** 플러그인 자체는 훅을 추가하지 않습니다. `build`가 확인을 받은 뒤 프로젝트에 훅과 설정을 씁니다. `build`와 `audit`는 Claude Code에서만, 에이전트가 기록을 어떻게 쓰는지는 두 호스트에서 쟀습니다.
 
 [context-rail 한국어 README 보기 →](plugins/context-rail/README.ko.md)
 

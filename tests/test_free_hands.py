@@ -152,6 +152,23 @@ class GuardTest(unittest.TestCase):
             self.goal.parent.chmod(0o755)
         self.assertIn("iterations: 0", self.goal.read_text())
 
+    def test_no_hook_writes_through_a_link_planted_in_the_goal_folder(self):
+        self.write(goal_text())
+        outside = self.tmp / "outside.txt"
+        outside.write_text("keep me")
+        names = ("eta-tick", "eta.json", "eta.lock", "timings.jsonl", "estimates.jsonl", "estimator.json", "goal.md.lock")
+        for name in names:
+            (self.goal.parent / name).symlink_to(outside)
+        for mode in ("session", "post", "stop"):
+            self.hook(mode, {"session_id": "s-link"})
+        self.assertEqual(outside.read_text(), "keep me")
+
+    def test_metadata_is_read_from_the_header_only(self):
+        quoted = "\n```yaml\nowner: alice\ndefault_branch: trunk\n```\n"
+        self.write(goal_text() + quoted)
+        self.assertIsNotNone(self.hook("ask", {"session_id": "s-real"}))
+        self.assertIn("owner: s-real", self.goal.read_text().split("## ")[0])
+
     def test_concurrent_stops_each_count(self):
         self.write(goal_text())
         threads = [threading.Thread(target=self.hook, args=("stop",)) for _ in range(2)]
@@ -320,7 +337,11 @@ class GuardTest(unittest.TestCase):
         self.assertIn("iterations: 0", self.goal.read_text())
         self.assertEqual(self.hook("shell", {**a, "tool_input": {"command": "gh pr merge 1"}}, env=env)
                          ["hookSpecificOutput"]["permissionDecision"], "deny")  # the hard limits stay
-        for closed in ('{"open": false}', "not json", "[]"):
+        for reset in (int(time.time()) + 3600, "2999-01-01T00:00:00.000Z"):  # Codex's and Claude Code's formats
+            pending.write_text(json.dumps({"open": True, "resets_at": reset}))
+            self.assertIsNone(self.hook("ask", a, env=env))
+        for closed in ('{"open": false}', "not json", "[]", '{"open": true, "resets_at": 1}',
+                       '{"open": true, "resets_at": "2026-10-14T13:00:00.000Z"}'):  # the window has reset since
             pending.write_text(closed)
             self.assertEqual(self.hook("ask", a, env=env)["hookSpecificOutput"]["permissionDecision"], "deny", closed)
         pending.write_text('{"open": true}')
@@ -668,11 +689,19 @@ class EtaTest(unittest.TestCase):
     def test_an_item_longer_than_the_record_is_found_under_its_cut_text(self):
         long = "a: fix the pager" + ", then check every page" * 10  # longer than eta.REF
         self.step((f"- [ ] {long}", "- [ ] b"), 0)
-        self.estimate_rows((long[:200], 4), ("b", 2))  # as estimator.py writes it
+        self.estimate_rows((self.eta.ref(long), 4), ("b", 2))  # as estimator.py writes it
         self.assertEqual(self.eta.unestimated(self.folder, self.goal.read_text())[1], [])
         self.assertEqual(self.eta.predict(self.folder, self.goal.read_text(), now=0)["unestimated"], 0)
         self.step((f"- [x] {long}", "- [ ] b"), 240)
         self.assertEqual([(len(r["item"]), r["est_min"]) for r in self.rows()], [(200, 4)])
+
+    def test_long_items_that_differ_only_at_the_end_keep_their_own_estimates(self):
+        a, b = ("check every page of the pager" + ", then the next one" * 10 + end for end in (" in light", " in dark"))
+        self.step((f"- [ ] {a}", f"- [ ] {b}"), 0)
+        self.estimate_rows((self.eta.ref(a), 10))
+        self.assertEqual(self.eta.unestimated(self.folder, self.goal.read_text())[1], [b])
+        self.assertEqual(self.eta.ref(self.eta.ref(a)), self.eta.ref(a))
+        self.assertEqual(len(self.eta.ref(a)), self.eta.REF)
 
     def test_the_estimator_asks_about_a_long_item_once(self):
         long = "fix the pager" + ", then check every page" * 10
@@ -807,6 +836,13 @@ class PanelTallyTest(unittest.TestCase):
         out = self.tally(self.round("round1", {role: reply("A") for role in ROLES}), 1)
         self.assertEqual((out["round"], out["next"], out["options"]), (1, "decide", {"A": sorted(ROLES)}))
         self.assertFalse((self.tmp / "round2-brief.json").exists())
+
+    def test_replies_older_than_the_brief_answered_another_question(self):
+        directory = self.round("round1", {role: reply("A") for role in ROLES})
+        for role in ROLES:
+            os.utime(directory / f"{role}.json", (1, 1))
+        out = self.tally(directory, 1)
+        self.assertEqual((out["next"], out["valid"], sorted(out["missing"])), ("retry", [], sorted(ROLES)))
 
     def test_split_writes_a_round_two_brief_with_every_position(self):
         replies = {role: reply("A" if i < 3 else "B") for i, role in enumerate(ROLES)}
@@ -1005,6 +1041,9 @@ SHELL_CASES = [  # (where, command, denied). where: "feature" = repo on feature,
     ("feature", "git push origin refs/heads/main", True), ("feature", "git push --repo=origin HEAD:main", True),
     ("feature", "git push origin feature", False), ("feature", "git push --force origin feature", False),
     ("feature", "git push -u origin feature", False), ("feature", "git push", False),
+    ("feature", "git push -vd origin stale", True), ("feature", "git push -fd origin stale", True),
+    ("feature", "git push -vn origin HEAD:main", False), ("feature", "git push -fu origin feature", False),
+    ("feature", "git push -fu origin HEAD:main", True), ("feature", "git push -vo ci.skip origin feature", False),
     ("feature", "git push --dry-run origin main", False), ("feature", "git push origin --delete old", True),
     ("feature", "git push origin :old", True), ("feature", "git push origin +:old", True),
     ("feature", "git push origin :", True), ("feature", "git push origin 'refs/heads/*:refs/heads/*'", True),
@@ -1176,10 +1215,39 @@ class ShellGuardTest(unittest.TestCase):
         git("worktree", "add", "-q", str(holder), "feature", cwd=main)
         self.addCleanup(git, "worktree", "remove", "--force", str(holder), cwd=main)
         self.assertTrue(self.sg.check("git switch feature; git merge feature", main)[0])
+        # a linked worktree is the same repository: the goal's default branch holds there too
+        self.assertTrue(self.sg.check(f"git -C {holder} push origin HEAD:trunk", main, "trunk")[0])
+        self.assertFalse(self.sg.check(f"git -C {holder} push origin HEAD:trunk", main, "main")[0])
         tracker = self.where["tracker"]
         git("branch", "-q", "trunk", "origin/main", cwd=tracker)
         self.assertTrue(self.sg.check("git switch trunk && git -c push.default=current push upstream", tracker)[0])
         self.assertFalse(self.sg.check("git switch trunk && git -c push.default=current push origin", tracker)[0])
+
+    def test_a_switch_that_local_changes_block_keeps_the_old_branch_possible(self):
+        repo = self.tmp / "blocked"
+        git("init", "-q", "-b", "main", str(repo), cwd=self.tmp)
+        (repo / "a.txt").write_text("a\n")
+        (repo / "b.txt").write_text("b\n")
+        git("add", "-A", cwd=repo)
+        git("commit", "-q", "-m", "init", cwd=repo)
+        git("checkout", "-q", "-b", "feature", cwd=repo)
+        (repo / "a.txt").write_text("feature\n")
+        (repo / "new.txt").write_text("feature\n")
+        git("add", "-A", cwd=repo)
+        git("commit", "-q", "-m", "feature", cwd=repo)
+        git("checkout", "-q", "main", cwd=repo)
+        denied = lambda command: bool(self.sg.check(command, str(repo), "main")[0])
+        self.assertFalse(denied("git switch feature; git merge topic"))
+        for name in ("a.txt", "new.txt"):  # a local change, then an untracked file, that the switch would overwrite
+            (repo / name).write_text("local\n")
+            self.assertTrue(denied("git switch feature; git merge topic"), name)
+            self.assertTrue(denied("git checkout feature\ngit merge topic"), name)
+            self.assertFalse(denied("git switch feature && git merge topic"), name)  # runs only after the switch
+            self.assertFalse(denied("git switch -f feature; git merge topic"), name)
+            subprocess.run(["git", "-C", str(repo), "checkout", "-q", "--", "a.txt"], check=True)
+            (repo / "new.txt").unlink(missing_ok=True)
+        (repo / "b.txt").write_text("local\n")  # the same on both branches: git carries it along
+        self.assertFalse(denied("git switch feature; git merge topic"))
 
     def hook(self, payload, env=None):
         # never the real CLI: a test that wants the estimator passes CLAUDECODE and a fake CLI itself

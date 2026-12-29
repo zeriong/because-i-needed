@@ -1,5 +1,41 @@
 # Changelog
 
+## [1.3.0] - 2026-12-28
+
+### Added
+
+- The delegation template asks for the user's own words, with any method they named, and marks a choice the coordinator
+  made. A worker could not tell the two apart, so the coordinator's choice arrived with the user's authority. A fixed
+  paragraph under the requirements says what the mark means: it gives way to a recorded precedent, the user's words do not.
+- Workers report every recorded decision they replaced (`### Replaced precedents`). At the task gate the coordinator checks
+  it against what the user asked for and names it, with its risk, in the final summary and the PR description.
+- A child that the budget plugin holds is not a failed run, and not a finished one: a held Codex reviewer returned valid
+  JSON with no findings, a held Claude reviewer exited 0 with nothing. The skill gives a check to run before reading a
+  return, and says how to continue the child (`codex exec resume <id> "예"`; a Claude child is dispatched again).
+
+### Fixed
+
+- The task gate lists new files too. A plain `git diff` leaves them out, so a file outside the scope could pass unseen.
+- The mode status and the context audit work in a read-only Codex sandbox, where bash cannot write the temporary file of a
+  heredoc; the dashboard showed `error` there.
+- The coordinator commits a worker's accepted files before merging, and the template tells workers to leave their changes
+  uncommitted. A sandboxed Codex worker cannot write the repository's git directory, so a merge brought nothing.
+- `worktree-setup.sh`: when the worktree already has part of a directory (some of it is committed), the ignored and
+  untracked files it lacks are added. Before, the whole directory was skipped, so a worker missed local skills. What the
+  branch removed does not come back, and nothing is written through a symlink in the worktree.
+- The audit skill describes the `CHECK` row the script prints for a Codex fallback instead of promising `ok`.
+
+### Why
+
+Found in a review of every plugin with Codex as the second reviewer (2026-12-28); the first two additions are
+Codex's own points on context-rail 0.4.0.
+
+Evidence: z-lab `claude-x-codex-lab/worktree-handoff-1.3.0`: S01–S12, and L01: a real Codex worker left its files uncommitted
+under both versions; the feature branch received none with 1.2.0's steps and both with 1.3.0's (one run each).
+`precedent-lab/precedent-note-0.4.0-r2` for the marked choice and the report: with the mark alone a Codex worker kept the
+precedent in 0/8 runs, with the paragraph and context-rail's clearer note in 10/10 (Sonnet 8/8 and 10/10).
+Not measured: a coordinator following Gate 2's new check in a full run.
+
 ## [1.2.0] - 2026-10-30
 
 ### Added

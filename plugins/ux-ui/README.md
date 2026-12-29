@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-1.4.1-blue" alt="Version"></a>
+  <a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-1.6.0-blue" alt="Version"></a>
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT"></a>
   <a href="https://docs.claude.com/en/docs/claude-code/plugins"><img src="https://img.shields.io/badge/Claude%20Code-Plugin-orange" alt="Claude Code Plugin"></a>
 </p>
@@ -50,16 +50,16 @@ codex plugin marketplace add https://github.com/zeriong/because-i-needed.git
 codex plugin add ux-ui@because-i-needed
 ```
 
-Use `$ux-ui:build` or `$ux-ui:build-mobile`. Codex discovers the actual tools for the same four MCP servers and runs independent read-only reviewers using the bundled art-director instructions. Reviewers use the newest model of the main session's family and inherit its effort; Claude art directors remain Opus. Measurement requirements, backend selection, the three-cycle cap and staged-diff approval are shared. Missing screenshots cannot receive approval. The UI gate works only when the installed hook is active and trusted. Browser and mobile SDK/device prerequisites still apply.
+Use `$ux-ui:build` or `$ux-ui:build-mobile`. Codex discovers the actual tools for the same four MCP servers and runs independent read-only reviewers using the bundled art-director instructions. The art directors run on the newest Terra at `medium` effort on Codex and on the newest Sonnet at `medium` effort on Claude Code, whatever model and effort the main session uses (one exception, a main session on an older Sonnet, is under Codex settings). Measurement requirements, backend selection, the three-cycle cap and staged-diff approval are shared. Missing screenshots cannot receive approval. The UI gate works only when the installed hook is active and trusted. Browser and mobile SDK/device prerequisites still apply.
 
 ### Codex settings
 
-The workflow, artifacts and review criteria are shared. Codex reviewer models are configurable; this does not claim identical outputs or quality to Claude models. Set these environment variables before starting Codex; omitted model values use the newest model of the current session's family. A set model value may name a family or model id and is raised to that family's newest model. Delegated CLI processes use `CXC_MODE=off`, leaving the main mode unchanged. If the newest model cannot be determined (for example, if a sandbox cannot refresh the catalog, the skill first asks to rerun that check outside the sandbox), the step stops and explains why instead of falling back. A Codex session that cannot see its own model or family asks you to set the variable. On Claude Code, a redirected `ANTHROPIC_DEFAULT_<FAMILY>_MODEL` alias also stops the step.
+The workflow, artifacts and review criteria are shared. Codex reviewer models are configurable; this does not claim identical outputs or quality to Claude models. To change them, set these environment variables before starting Codex. A set model value may name a family or model id and is raised to that family's newest model. Delegated CLI processes use `CXC_MODE=off`, leaving the main mode unchanged. If the newest model cannot be determined (for example, if a sandbox cannot refresh the catalog, the skill first asks to rerun that check outside the sandbox), the step stops and explains why instead of falling back. On Claude Code, the agent definitions set the model and effort: a redirected `ANTHROPIC_DEFAULT_SONNET_MODEL` alias also stops the step, and `CLAUDE_CODE_EFFORT_LEVEL`, if you set it, replaces `medium`. If your own session runs an older Sonnet, the director runs that same version; a session on the newest Sonnet or on another family gets the newest.
 
 | Setting | Behavior |
 |---|---|
-| `UX_UI_CODEX_REVIEW_MODEL` | Web/mobile reviewer model; default: newest model of the current session's family |
-| `UX_UI_CODEX_REVIEW_EFFORT` | Web/mobile reviewer reasoning effort; default: current session effort |
+| `UX_UI_CODEX_REVIEW_MODEL` | Web/mobile reviewer model; default: `terra` (its newest model) |
+| `UX_UI_CODEX_REVIEW_EFFORT` | Web/mobile reviewer reasoning effort; default: `medium` |
 
 `UX_UI_GLOBS` controls the same UI file set on both hosts. Configure bundled MCP servers individually in Codex; for example, disable unused Flutter tooling as shown below. Review `/hooks` trust separately. Missing capture or audit tools remain an explicit incomplete check.
 
@@ -74,7 +74,7 @@ The gate keeps filename bytes intact, including Unicode and newlines, and resolv
 
 - **Measured, never imagined** — the skill drives the bundled **chrome-devtools MCP** to capture the real render: default / hover / focus / loading / empty / error / long-content across mobile / tablet / desktop, plus DOM/a11y snapshots, console + network signals, and a Lighthouse audit.
 - **Mobile, too** *(new in 1.1)* — a second skill, `/ux-ui:build-mobile`, detects the app's stack (React Native / Expo / Flutter / native iOS / native Android / mobile-web), picks a measurement backend that returns **real pixels** from a booted device or simulator, and captures a device × orientation × state matrix. Where no MCP can screenshot the stack, a bundled **CLI snapshot harness** (`simctl` / `adb`) does.
-- **Art-director hard gate** — the `ux-ui-art-director` agent (Opus) critiques only the measured artifacts; for mobile, `ux-ui-mobile-art-director` judges by the platform idiom (Apple HIG / Material). Any critical/major defect → `CHANGES_REQUIRED`. They can re-measure states themselves (the mobile director on MCP-capable stacks; on CLI-harness-only stacks it demands the capture instead); they cannot edit code (reviewer/implementer separation).
+- **Art-director hard gate** — the `ux-ui-art-director` agent (Sonnet on Claude Code, Terra on Codex, both at `medium` effort) critiques only the measured artifacts; for mobile, `ux-ui-mobile-art-director` judges by the platform idiom (Apple HIG / Material). Any critical/major defect → `CHANGES_REQUIRED`. They can re-measure states themselves (the mobile director on MCP-capable stacks; on CLI-harness-only stacks it demands the capture instead); they cannot edit code (reviewer/implementer separation).
 - **Diff-bound approvals** — the approval is bound to a sha256 of the staged UI diff. Re-edit the UI and the hash changes, so the gate blocks again. "Approve once and keep editing" is structurally impossible; no stale or forged approvals.
 - **Autonomous iteration** — build → measure → critique → fix → re-measure, up to 3 cycles, with no extra user prompting. Elegant frontend, first commit. (The mobile loop pauses once, at the start, to confirm the measurement backend.)
 - **Zero-config** — bundles its own browser and mobile MCPs and carries its own correctness + elegance bar, so it works in a project with nothing set up. If the host project *does* define design rules, those win.
@@ -160,11 +160,11 @@ plugins/ux-ui/
 ├── hooks/hooks.json                    # PreToolUse → commit gate
 ├── scripts/
 │   ├── latest-model.py                 # newest-model resolver for the art directors
-│   ├── ui-commit-gate.sh               # gate: hash | approve <feature> [dir] | hook-block (web + mobile types)
+│   ├── ui-commit-gate.sh               # gate: hash | approve <feature> <dir> <hash> | hook-block (web + mobile types)
 │   └── mobile-snapshot.sh              # CLI snapshot harness: doctor | capture <ios|android> <dir> <label>
 ├── agents/
-│   ├── ux-ui-art-director.md           # web art director (measures + critiques, Opus)
-│   └── ux-ui-mobile-art-director.md    # mobile art director (HIG / Material idiom, Opus)
+│   ├── ux-ui-art-director.md           # web art director (measures + critiques; Sonnet, medium)
+│   └── ux-ui-mobile-art-director.md    # mobile art director (HIG / Material idiom; Sonnet, medium)
 └── skills/
     ├── build/                          # web: measure → critique → iterate → gate
     │   ├── SKILL.md
@@ -215,14 +215,23 @@ Full rules and tie-breakers: [`backend-detection.md`](skills/build-mobile/refere
 A `PreToolUse` hook runs `ui-commit-gate.sh` before every `Bash` call. It:
 
 1. Allows anything that is not a `git commit` (fast path).
-2. Allows commits with no staged UI files.
-3. For a UI commit, computes a sha256 of the staged UI diff and looks for
+2. Works out which UI files the commit would hold: the staged ones, and those the same call stages itself
+   (`git add … && git commit`, `git commit -a`, `git commit <path>`). None → allow.
+3. Otherwise computes a sha256 of exactly that UI and looks for
    `.ux-ui/approvals/<hash>.json` with `verdict: APPROVED`.
 4. If found → allow. Otherwise → **exit 2**, blocking the commit with a message telling
    you to run the loop.
 
-Because the approval is bound to the diff hash, any further UI edit invalidates it —
-the gate is non-forgeable and never stale. Web and mobile UI share the same gate.
+Because the approval is bound to that hash, any further UI edit invalidates it. Web and mobile UI share the same gate.
+The gate reads the command and never runs it, so it does not see shell aliases, scripts that commit, `$VAR` paths, files
+staged by other commands (`git mv`, `git stash pop --index`), or a file that the same call writes before staging it.
+
+**Exempt paths.** UI that is not your product's, such as test fixtures, needs no approval once a **committed**
+`.gitattributes` says so (git 2.40 or later):
+
+```gitattributes
+fixtures/** ux-ui-exempt
+```
 
 Override which files count as UI with the `UX_UI_GLOBS` env var. Artifacts live
 under `.ux-ui/`; add it to `.gitignore` if you don't want to commit them.

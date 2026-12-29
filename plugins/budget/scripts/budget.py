@@ -61,6 +61,12 @@ def same_window(a, b):
     return a is not None and b is not None and abs(a - b) <= 600
 
 
+def expired(resets_at):
+    """The window this reset time belongs to is over, so its usage figure says nothing about now."""
+    at = reset_seconds(resets_at)
+    return at is not None and at <= time.time()
+
+
 def session_file(kind, sid):
     return RUNTIME / kind / f"{sid}.json"
 
@@ -74,7 +80,8 @@ def status():
     n = threshold()
     usage = read_json(RUNTIME / "usage.json") or {}
     detail = None
-    if usage.get("kind") in WINDOWS and isinstance(usage.get("used"), (int, float)):
+    if usage.get("kind") in WINDOWS and isinstance(usage.get("used"), (int, float)) and \
+            not expired(usage.get("resets_at")):
         detail = f"{WINDOWS[usage['kind']]} now {usage['used']:g}%"
     value = f"{n}%" if n else "off"
     return {"value": value, "source": "global" if n else "default", "project": None, "global": value if n else None,
@@ -89,6 +96,8 @@ def main(argv):
               f"Saved in {CONFIG}.")
     elif command == "off" and len(argv) == 1:
         CONFIG.unlink(missing_ok=True)
+        for question in (RUNTIME / "pending").glob("*.json"):  # nothing left to answer
+            question.unlink(missing_ok=True)
         print(f"budget: off. Removed {CONFIG}.")
     elif command == "status" and argv[1:] in ([], ["--json"]):
         state = status()

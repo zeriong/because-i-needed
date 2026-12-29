@@ -160,11 +160,12 @@ def cmd_tally(args):
     round_dir = Path(args.round_dir)
     round_no = 2 if round_dir.name == "round2" else 1
     brief = json.loads(Path(args.brief).read_text(encoding="utf-8"))
+    asked = Path(args.brief).stat().st_mtime
     option_ids = {o["id"] for o in brief.get("options", [])}
     valid, invalid, missing = {}, {}, []
     for role in ROLES:
         path = round_dir / f"{role}.json"
-        if not path.is_file():
+        if not path.is_file() or path.stat().st_mtime < asked:  # an older reply answered another brief
             missing.append(role)
             continue
         try:

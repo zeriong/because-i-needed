@@ -12,6 +12,9 @@ Codex uses `$harness:build`; first read [references/host-codex.md](references/ho
 Set `host=claude|codex|both` from the user's request; default to the current host.
 Read the adapter whenever Codex is a target, including when Claude generates it.
 The execution host determines the reviewer tools; the target determines output paths.
+When the other host's layout already exists, its rules came from an earlier build. Compare the rule ids and bodies of both
+`project-rules` and both gates before writing: `docs/conventions/` is shared, so updating one host leaves the other
+enforcing the old rules. Offer `both`; if the user keeps to one host, list the differences in the final report.
 For `both`, derive rules once and generate both layouts without overwriting personal
 settings. That adapter maps every output path, question, review and hook to Codex. The shared phases,
 fact citations, quality thresholds and regression limits remain the same.
@@ -249,56 +252,74 @@ set -euo pipefail
 IFS=$'\n\t'
 
 MODE="full"
-BASE_REF="${BASE_REF:-origin/main}"
+BASE_REF="${BASE_REF:-origin/main}"         # the project's base branch, from Phase 0
+LOCAL_ONLY=0
+RULE=""                                     # empty = every rule
+RULES=(layer-separation file-length-cap)    # the ids of the blocks below
 
 for arg in "$@"; do
   case "$arg" in
     --mode=*) MODE="${arg#--mode=}" ;;
     --base=*) BASE_REF="${arg#--base=}" ;;
-    --rule=*) RULE="${arg#--rule=}" ;;
-    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+    --local) LOCAL_ONLY=1 ;;                # uncommitted changes only; the result says so
+    --rule=*) if [[ -n "$RULE" || -z "${arg#--rule=}" ]]; then echo '--rule takes one id, once' >&2; exit 2; fi
+      RULE="${arg#--rule=}" ;;
+    -h|--help) sed -n '2,3p' "$0"; exit 0 ;;
     *) printf 'unknown arg: %s\n' "$arg" >&2; exit 2 ;;
   esac
 done
 
 REPO="$(git rev-parse --show-toplevel 2>/dev/null)" || { echo 'not a git tree' >&2; exit 2; }
 cd "$REPO"
+known=0
+for r in "${RULES[@]}"; do if [[ "$RULE" == "$r" ]]; then known=1; fi; done
+if [[ -n "$RULE" && "$known" == 0 ]]; then printf 'unknown rule: %s\n' "$RULE" >&2; exit 2; fi
+rule_on() { [[ -z "$RULE" || "$RULE" == "$1" ]]; }
 errors=(); warnings=()
 
-# Changed files (diff-scoped; use the intake base ref)
+# Changed files: everything since the branch left the base ref — committed, uncommitted and untracked together.
+# A git error is a configuration error (exit 2), never "nothing changed".
 git fetch --quiet origin 2>/dev/null || warnings+=("git fetch origin failed")
-changed=""
-if git rev-parse --verify --quiet "$BASE_REF" >/dev/null; then
-  changed=$(git diff --name-only "${BASE_REF}...HEAD" 2>/dev/null || true)
+scope="commits since $BASE_REF, plus uncommitted and untracked changes"
+if (( LOCAL_ONLY )); then
+  base=HEAD; scope="uncommitted and untracked changes only (--local)"
+elif git rev-parse --verify --quiet "$BASE_REF^{commit}" >/dev/null; then
+  base=$(git merge-base "$BASE_REF" HEAD) || { printf 'no common commit with %s\n' "$BASE_REF" >&2; exit 2; }
+else
+  printf 'base %s not found: pass --base=<branch>, or --local to check uncommitted changes only\n' "$BASE_REF" >&2; exit 2
 fi
-[[ -z "$changed" ]] && changed=$(git diff --name-only HEAD 2>/dev/null || true)
-[[ -z "$changed" ]] && changed=$(git diff --name-only 2>/dev/null || true)
+changed=$({ git -c core.quotePath=false diff --name-only "$base" -- \
+  && git -c core.quotePath=false ls-files --others --exclude-standard; } | sort -u) \
+  || { echo 'cannot list the changed files' >&2; exit 2; }
 
-printf '=== Changed files ===\n%s\n\n' "${changed:-(none)}"
+printf '=== Changed files: %s ===\n%s\n\n' "$scope" "${changed:-(none)}"
 
 # === Rule checks (one block per Phase 2 rule with gate=true) ===
 # Example: layer-separation
-printf '=== Rule: layer-separation ===\n'
-if echo "$changed" | grep -qE '^src/components/.*\.tsx$'; then
-  for f in $(echo "$changed" | grep -E '^src/components/.*\.tsx$'); do
-    if grep -nE 'fetch\(|axios\.' "$f" >/dev/null 2>&1; then
+if rule_on layer-separation; then
+  printf '=== Rule: layer-separation ===\n'
+  for f in $(echo "$changed" | grep -E '^src/components/.*\.tsx$' || true); do
+    [[ -f "$f" ]] || continue
+    if grep -nE 'fetch\(|axios\.' "$f" >/dev/null; then
       errors+=("layer-separation P1: direct fetch in presentation — $f")
     fi
   done
 fi
 
-# Example: file-length-cap
-printf '=== Rule: file-length-cap ===\n'
-for f in $(echo "$changed" | grep -E '\.(tsx?|jsx?)$' || true); do
-  [[ -f "$f" ]] || continue
-  lines=$(sed '/^\s*$/d; /^\s*\/\//d' "$f" | wc -l | tr -d ' ')
-  if (( lines > 270 )); then
-    errors+=("file-length-cap P2: $f $lines lines (cap 270)")
-  fi
-done
+# Example: file-length-cap. [[:space:]], not \s: macOS sed does not know \s.
+if rule_on file-length-cap; then
+  printf '=== Rule: file-length-cap ===\n'
+  for f in $(echo "$changed" | grep -E '\.(tsx?|jsx?)$' || true); do
+    [[ -f "$f" ]] || continue
+    lines=$(sed '/^[[:space:]]*$/d; /^[[:space:]]*\/\//d' "$f" | wc -l | tr -d ' ')
+    if (( lines > 270 )); then
+      errors+=("file-length-cap P2: $f $lines lines (cap 270)")
+    fi
+  done
+fi
 
-# CI checks (commands captured in Phase 0 intake)
-if [[ "$MODE" != "refs-only" ]]; then
+# CI checks (commands captured in Phase 0 intake); a single-rule run skips them
+if [[ "$MODE" != "refs-only" && -z "$RULE" ]]; then
   printf '=== CI checks ===\n'
   for check in lint typecheck; do
     if pnpm -s "$check" >"/tmp/review-gate-$check.log" 2>&1; then
@@ -311,17 +332,19 @@ if [[ "$MODE" != "refs-only" ]]; then
 fi
 
 printf '=== Result ===\n'
-for w in "${warnings[@]:-}"; do printf 'WARN: %s\n' "$w"; done
+for w in ${warnings[@]+"${warnings[@]}"}; do printf 'WARN: %s\n' "$w"; done
 if (( ${#errors[@]} > 0 )); then
   for e in "${errors[@]}"; do printf 'FAIL: %s\n' "$e"; done
   printf 'Result: FAIL\n'
   exit 1
 fi
-printf 'Result: OK\n'
+printf 'Result: OK (%s)\n' "$scope"
 exit 0
 ```
 
-Don't forget `chmod +x .claude/scripts/review-gate.sh`.
+Set the `BASE_REF` default to the branch this project merges into (`git symbolic-ref --short refs/remotes/origin/HEAD`, or
+the local default branch when there is no remote): a gate that cannot find its base exits 2 instead of passing. Then
+`chmod +x .claude/scripts/review-gate.sh`.
 
 ---
 
@@ -385,7 +408,9 @@ Phase 8 step machine:
 1. review-gate.sh --mode=full  → if exit 0, go to Step 2
 2. Fresh-spawn both reviewers from Host setup (Claude: Opus + Sonnet; Codex: architecture + gate reviewers)
    - input: git diff + project-rules body + detected violations (if any)
-   - output (strict JSON): { findings: [{severity, file, line, issue, suggested_fix}] }
+   - output (strict JSON): the object the review section of references/workflow.md defines — `findings`
+     ([{severity, file, line, issue, suggested_fix}]), `fact_check_misses`, `gate_evasions`, `quality_scores`,
+     `quality_evidence`, `patches_suggested`. A reply missing a field is sent back once, never averaged
 3. Main synthesizes both results + review-gate.sh output and authors the final patch
    - Self-grade against the 6 "high quality" criteria (SRP / comments / KISS / DRY / YAGNI / cognitive-ease)
 4. Apply patch → return to Phase 1 (absolute law)
@@ -416,10 +441,12 @@ bash .claude/hooks/inject-context.sh <<< '{"prompt":"!skip"}' \
   || { echo "INFO: gate returned non-zero on current state (needs review)"; }
 
 # 4. Does the gate return exit 1 against a deliberately-violating sample diff?
-#    (Pick one of the rules derived in Phase 2, author a violating case → run the gate)
+#    (Pick one of the rules derived in Phase 2, author a violating case, untracked and uncommitted → run the gate)
+#    No gate=true rule in Phase 2: instead check that the script holds no rule block, and report this one as
+#    "not applicable: advisory rules only".
 ```
 
-All 4 verifications must pass for the task to be done. If any one fails, **return to Phase 1**.
+All 4 verifications must pass (or the 4th be not applicable) for the task to be done. If any one fails, **return to Phase 1**.
 
 ---
 

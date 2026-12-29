@@ -50,11 +50,11 @@ codex plugin add context-rail@because-i-needed
 
 インストーラーの既定は Claude Code です。`--host codex` で Codex を選択します。Codex はユーザースコープのみで、`--scope` を省略するか `--scope user` を指定します。project/local は拒否されます。スキル、スクリプト、作業手順は共有し、各プラグインに Codex マニフェストを同梱します。Codex では独自の質問ツールと独立したエージェントを使用します。ハーネスは `.codex/hooks.json`、`.codex/hooks/`、`.codex/scripts/review-gate.sh`、`.codex/scripts/latest-model.py`、`.agents/skills/` を生成し、既存の Claude ファイルを保持します。UI の実測には対応するブラウザー・モバイルツールが必要です。詳細は各プラグインの Codex 節を参照してください。
 
-各プラグインの Codex 節に設定方法があります。執筆者・レビュアーごとにモデルと推論強度を指定でき、未設定の役割はアクティブなセッションのファミリーの最新モデルで実行します。ハーネスは Claude・Codex・両方の構成を生成できます。CXC のクロスベンダールーティングは維持されます。ブラウザー・デバイス要件とフック信頼は引き続き必要です。
+各プラグインの Codex 節に設定方法があります。執筆者・レビュアーごとにモデルと推論強度を指定でき、未設定の役割はアクティブなセッションのファミリーの最新モデルで実行します。ただし ux-ui のアートディレクターは最新の Terra を推論強度 `medium` で使います。ハーネスは Claude・Codex・両方の構成を生成できます。CXC のクロスベンダールーティングは維持されます。ブラウザー・デバイス要件とフック信頼は引き続き必要です。
 
 ## プラグイン
 
-### [harness](plugins/harness) · `v1.3.0`
+### [harness](plugins/harness) · `v1.4.0`
 
 **テンプレートではなく、事実に基づく分析からプロジェクト専用の Claude Code・Codex ハーネスを構築します**。リポジトリの実際のレイヤー構成と関心の分離を読み取り、すべてのルールがあなたのコードの `file:line` を引用する形で導出したうえで、`project-rules`、決定論的な `review-gate.sh`、`UserPromptSubmit` フック、`harness-engineering` スキルを生成します。
 
@@ -63,7 +63,7 @@ codex plugin add context-rail@because-i-needed
 
 [harness の日本語 README を読む →](plugins/harness/README.ja.md)
 
-### [ux-ui](plugins/ux-ui) · `v1.4.1`
+### [ux-ui](plugins/ux-ui) · `v1.6.0`
 
 **実際のレンダリングを実測しながら Web とモバイルの UI を構築します**。実際のスクリーンショットを撮影し（Web は chrome-devtools、React Native / Flutter / iOS / Android はモバイル MCP または CLI スナップショットハーネス）、アートディレクターエージェントにその実測スナップショットを批評させ、UI が正確かつエレガントになるまで反復し、ステージされた diff そのものが APPROVED されるまで UI の `git commit` をブロックします。
 
@@ -73,7 +73,7 @@ codex plugin add context-rail@because-i-needed
 
 [ux-ui の日本語 README を読む →](plugins/ux-ui/README.ja.md)
 
-### [peer-coding](plugins/peer-coding) · `v1.2.0`
+### [peer-coding](plugins/peer-coding) · `v1.3.0`
 
 **Claude × Codex のピアオーケストレーション**。メインエージェントが計画してすべてのゲートを判断し、作業を高速な Claude ワーカーか大量処理向けの Codex ワーカーに振り分け、ワーカーのモデルと推論強度はユーザーが選び（Claude Code の `/config` または `/peer-coding:mode`）、2 つのベンダーが互いの作業をレビューします — メインエージェント自身の計画も含みます。反論は 1 回で、判定するのは役割ではなく証拠です。監査機能が、両ベンダーが同じプロジェクトの指示から始められるかを確認します。非公式のコミュニティプラグインです。
 
@@ -83,7 +83,7 @@ codex plugin add context-rail@because-i-needed
 
 [peer-coding の日本語 README を読む →](plugins/peer-coding/README.ja.md)
 
-### [free-hands](plugins/free-hands) · `v0.7.0`
+### [free-hands](plugins/free-hands) · `v0.8.0`
 
 **有限の目標を、質問や中断なしでチェックリストの最後まで進めます。** ユーザーが決める場面では5役のパネルが助言し、メインエージェントが証拠に基づいて決定します。
 
@@ -94,7 +94,7 @@ codex plugin add context-rail@because-i-needed
 
 [free-hands の日本語 README を読む →](plugins/free-hands/README.ja.md)
 
-### [dashboard](plugins/dashboard) · `v0.3.0`
+### [dashboard](plugins/dashboard) · `v0.4.0`
 
 **オンにしている because-i-needed のモードを、1行で確認できます。** Claude Code では、有効な because-i-needed プラグインが宣言したスイッチ — peer-coding のモード、free-hands の目標、budget の割合、あとから追加されるものも — を、それを設定しているレベルとともにプロンプトの上の1行に表示します。Codex ではコマンドで同じ内容を確認します。
 
@@ -104,7 +104,7 @@ codex plugin add context-rail@because-i-needed
 
 [dashboard の日本語 README を読む →](plugins/dashboard/README.ja.md)
 
-### [budget](plugins/budget) · `v0.1.1`
+### [budget](plugins/budget) · `v0.2.0`
 
 **選んだ使用量ウィンドウの割合で、実行中のすべてのセッションを止め、続けるかどうかを尋ねます。** 割合を超えると、各セッションの次のツール呼び出しは、1つの質問 — "지정한 n%에 도달했습니다, 작업을 이어서 진행하시겠어요?" — への回答を待ちます。Claude Code では専用のダイアログ（5時間ウィンドウ）、Codex ではエージェントの最後のメッセージ（7日ウィンドウ）で尋ねます。
 
@@ -114,13 +114,13 @@ codex plugin add context-rail@because-i-needed
 
 [budget の日本語 README を読む →](plugins/budget/README.ja.md)
 
-### [context-rail](plugins/context-rail) · `v0.3.1`
+### [context-rail](plugins/context-rail) · `v0.4.0`
 
-**記録された決定は毎ターンではなく、エージェントがその決定の対象ファイルを開いたときに届きます。** ファイルごとの決定を `CLAUDE.md`/`AGENTS.md` からコードの隣の `PRECEDENT.md` 記録へ移し、エージェントがそのファイルを読む・編集するときに決定を入れるプロジェクトフックを入れます。決定の後には、覆す前に止まって確認させる段落が続きます。
+**記録された決定は毎ターンではなく、エージェントがその決定の対象ファイルを開いたときに届きます。** ファイルごとの決定を `CLAUDE.md`/`AGENTS.md` からコードの隣の `PRECEDENT.md` 記録へ移し、エージェントがそのファイルを読む・編集するときに決定を入れるプロジェクトフックを入れます。決定は先例として届きます。コードがどのような経緯で今の形になり、以前に何が失敗したかを伝えます。常にユーザーの依頼が優先で、決定が変われば記録を上書きし、どの先例を置き換えたかを報告します。
 
-- **使いどころ:** 指示ファイルが特定ファイルについての決定で膨らみ続けるとき、またはエージェントが依頼一つで記録された決定を覆してしまうとき。
+- **使いどころ:** 指示ファイルが特定ファイルについての決定で膨らみ続けるとき、または経緯を知らないエージェントが、すでに経験した失敗を繰り返すとき。
 - **エントリーポイント:** `/context-rail:build` · `$context-rail:build`。点検は `/context-rail:audit` · `$context-rail:audit`
-- **注意:** プラグイン自体はフックを追加しません。`build` が確認を得たうえでプロジェクトにフックと設定を書き込みます。振る舞いの効果は Claude Code で、段落は Codex ワーカーでも測定しました。
+- **注意:** プラグイン自体はフックを追加しません。`build` が確認を得たうえでプロジェクトにフックと設定を書き込みます。`build` と `audit` は Claude Code だけで、エージェントが記録をどう使うかは両方のホストで測定しました。
 
 [context-rail の日本語 README を読む →](plugins/context-rail/README.ja.md)
 

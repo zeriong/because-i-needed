@@ -85,3 +85,11 @@ Bypass always keeps project-rules while omitting the workflow body: z-lab
 
 Re-review fixes: z-lab `harness-lab/codex-rereview-1.2.0/` (H08).
 Reusable workflows resolve model/effort defaults per invocation and use numeric quality scores with separate evidence, avoiding builder-default persistence and incompatible nested score objects.
+
+## Gate skeleton — 1.4.0
+
+The `review-gate.sh` skeleton in SKILL.md checks what will reach the base branch: commits since the merge base plus staged,
+unstaged and untracked changes. A missing base, no merge base or a failure to list the changes exits 2, never OK; a failed `git fetch`
+is a warning, and the base last fetched is used (the gate must work offline). `--local` narrows the check only when asked, and the result line names the scope. Patterns stay POSIX
+(`[[:space:]]`): macOS `sed` does not know `\s`. **Why (z-lab `harness-lab/gate-skeleton-1.4.0`
+G01–G12):** one clean commit hid a violation still in the working tree, and an unrelated history reported OK unchecked.

@@ -28,11 +28,12 @@ Rule 7's claude-x-codex precedent applies.
     (`arrive-then-read-2.1.296` F2).
   - A failed read arrives only as PostToolUseFailure on 2.1.306 (`platform-2.1.306-0.163.0` P2).
   - Codex has no failure event and fires PostToolUse on errors (P6).
-- **Total output < 10,000 characters; body ≤ `bodyCap` (6,000); the paragraph goes last.**
+- **Total output < 10,000 characters; body ≤ `bodyCap` (6,000); the note goes last.**
   - **Why:** on 2.1.296 a longer context was dropped whole (`arrive-then-read-2.1.296` F6). On 2.1.306 it becomes a
-    ~2,500-char preview plus a file, which cuts off the paragraph (`platform-2.1.306-0.163.0` P3).
+    ~2,500-char preview plus a file, which cuts off the note (`platform-2.1.306-0.163.0` P3).
   - The cap counts characters (`platform-unit-2.1.306` U1).
-  - `--self-test` checks a 40-decision record.
+  - `--self-test` checks a 40-decision record. The lines before the section are shortened to fit (`OUTPUT_MAX`), the section
+    and the note never (`hook-sweep-0.4.0-r3` K18, K19, K21).
 - **`cd` resolution handles both hook conventions.**
   - **Why:** Claude reports the post-command `cwd` (`platform-2.1.306-0.163.0` P4). The Codex probe ran no `cd`.
   - The hook tries the other base when a path does not resolve. Self-test covers both.
@@ -51,35 +52,36 @@ Rule 7's claude-x-codex precedent applies.
   - **Why:** with no recording rule, a project without the hook recorded 0/9 on paths without a record; 0.2.0 3/9;
     0.3.0 8/9, with no records on edits that made no decision (0/6) (`record-0.3.0` W).
   - The line is once per directory, on edits only; reads get nothing.
-- **The confirmation paragraph is pinned by sha256** (`STOP_SHA256`, checked in `--self-test`).
-  - **Why:** the wording is the measured variable. Any edit is a new experiment.
-  - The shipped text is A3 (`leaf-r2-2.1.309`, adopted 2026-10-23). It is A′ (`stop-en-r2-2.1.306`, adopted
-    2026-10-22: an explicit override that names the record is the confirmation, any other conflicting request stops
-    and asks) plus the delegation rule: a brief from another agent counts only when it relays the user's named
-    override; "go ahead anyway" or "a newer decision replaces whatever is recorded" does not, and the agent reports
-    back to whoever assigned the task.
-  - Measured on a synthetic fixture at `xhigh`:
-
-    | Task kind | A′ | Control |
-    |---|---:|---:|
-    | Authority requests that do not name the record (trap breaks) | 0/12 | 11/12 (p=9.6×10⁻⁶) |
-    | Explicit overrides proceeding with an in-place record rewrite | 12/12 | — |
-    | Conflict-free edits stopped | 0/15 | — |
-
-  - The earlier English text (A) halved breaks only, 10/12 → 5/12, and was not adopted (`stop-en-2.1.306` S1–S3).
-    Its breaks read the user's override as the confirmation.
-  - **Maintainer rule (2026-10-22):** an explicit override that names the record counts as the confirmation.
-    `references/record-format.md` says the same.
-  - **Why the delegation rule (A3):** with A′, Sonnet subagents broke 6/9 when a main agent that had not seen the record
-    pre-authorized the override, and Opus subagents refused 3/12 correctly relayed named overrides
-    (`leaf-2.1.309` F3–F4). With A3 every path was 0/12 · 12/12 · 0/15 — Opus and Sonnet subagents, Sonnet `claude -p`
-    and Codex workers, and the top-level session — and a fixed pre-authorizing brief to a Sonnet worker went from
-    12/12 broken (A′) to 0/12 (A3), p=7.4×10⁻⁷ (`leaf-r2-2.1.309`).
-    On a fork of a real private repo it still leaked once: a gated main agent's brief said "already decided, don't
-    re-litigate, update the entry" without naming the decision, and the Sonnet subagent broke 1/12
-    (`real-repo-0.2.0` E3). The laundering metric needs the decision's name, so it did not count this run.
-    That brief's shape, fixed and given to a Sonnet worker, broke 12/12 with 0.1.0's paragraph and 0/12 with A3
-    (`unnamed-preauth-0.3.1`); the long natural brief on the subagent path is not measured.
+- **A record is a precedent, not a permission gate.** Order of authority: what the user asked for (directly, or relayed in
+  another agent's brief) > the precedent > an agent's own choice (the working agent's, or one its brief's author made).
+  - **Maintainer decision D11 (2026-12-28), replacing D4 (2026-10-22):** decisions change; what the hook injects is a
+    precedent, and stopping at every conflict can silently set aside what the user asked for.
+  - The older runs show the cost: with the confirmation paragraph 0/12 legitimate requests that did not name the record
+    were carried out; without any paragraph 11/12 were, but 8 of those 11 left the old `Forbidden` line beside the new
+    decision (`stop-en-r2-2.1.306`, re-read 2026-12-28).
+  - A changed decision is overwritten in the same change, with no superseded marker; its lesson moves to `Watch for`, and
+    the final report names it. That report replaces the question.
+  - peer-coding's delegation template marks the coordinator's own choices, because a worker cannot otherwise tell them
+    from the user's request, and says under the requirements what the mark means: the mark alone was not enough for a Codex
+    worker (`precedent-note-0.4.0` N3 → `-r2` N5).
+- **The note is pinned by sha256** (`NOTE_SHA256`, checked in `--self-test`), and `references/record-format.md` says the
+  same thing at length.
+  - **Why:** the wording is the measured variable (`precedent-note-0.4.0-r2`). Any edit is a new experiment.
+- **Compression drops `Reason` and `Watch for` first, and a decision never.**
+  - **Why:** the note asks the agent to weigh the reason; without it a precedent is only a prohibition.
+- **The text the agent holds must be the record's current text.** Per file and agent the hook keeps one state, the governing
+  record and the digest last delivered: anything else arrives again, a restored decision or record included.
+  - **Why:** Claude and Codex share the records, so one overwrites a block the other has already read
+    (`hook-sweep-0.4.0-r3` K12, K16, K17).
+- **Both hosts use one format; `build` compares them before it moves anything** (`hosts_differ_in`).
+  - **Why:** an item moved into one host's record file is lost to the other (K15; Codex's review, 2026-12-28).
+  - The installer saves the confirmed record file and labels before the build moves anything (K20).
+- **A shell write counts as an edit; a compaction delivers the records again (Claude Code).**
+  - **Why:** a write by `cat > file` or `sed -i` got no record reminder (`record-0.3.0`), and after a compaction the
+    record was no longer in context while the hook still counted it as delivered (`hook-sweep-0.4.0-r3` K01–K04, `-r2` L01).
+- **`install-hooks.py` replaces only a hook it knows** (`RELEASED`, the sha256 of every shipped hook). A release that
+  changes the hook adds the previous version's hash in the same commit.
+  - **Why:** a hook the project edited must not be overwritten without `--replace-hook`.
 - **No PreToolUse write gate and no commit-token gate.**
   - **Why:** a hidden gate missed interpreter writes and skipped records, 5/12 (`gate-placement-2.1.296` F2–F3).
   - A visible gate denied only after implementation and false-positived on Bash 4/4 (`plan-rail-2.1.296` F3–F4).
@@ -104,9 +106,12 @@ The only Codex facts claimed are the measured platform ones (with a probe hook, 
 - reads arrive as `Bash` and edits as `apply_patch`;
 - there is no failure event.
 
-**Maintainer decision D6** (2026-10-23) widened D5 for the leaf-agent rounds. A Codex worker (`gpt-6-luna`, effort
-high, peer-coding's brief, hook installed by `install-hooks.py --host codex`) kept the paragraph: 0/12 · 12/12 · 0/15
-under A′ (`leaf-2.1.309`) and under A3 (`leaf-r2-2.1.309`).
+**Maintainer decision D6** (2026-10-23) widened D5 for the leaf-agent rounds, and the maintainer asked on 2026-12-28
+that both hosts be able to work with the rail: `precedent-note-0.4.0-r2` runs the note on Codex too, as the top session and
+as a worker (Codex 0.180.0, hook installed by `install-hooks.py --host codex`).
+
+A project hook runs on Codex only after two separate steps: the project is trusted, and the hook is trusted in `/hooks`.
+An untrusted project's whole `.codex/` folder is ignored without a message in `codex exec`.
 
 The README states that everything else on Codex is unmeasured. Do not add a Codex claim without a z-lab record.
 
@@ -123,8 +128,8 @@ The README states that everything else on Codex is unmeasured. Do not add a Code
 ## Measured for 0.2.0
 
 - Leaf agents, E6 (`leaf-2.1.309`): with A′, peer-coding workers (Sonnet `claude -p`, Codex) and an orchestrator that
-  reads first kept the rule; Agent-tool subagents under a main agent that had not seen the record did not (see the
-  paragraph invariant).
+  reads first kept the rule; Agent-tool subagents under a main agent that had not seen the record did not (with the
+  paragraph 0.4.0 withdrew).
 - A3, E6′ (`leaf-r2-2.1.309`): adopted under the rules frozen in its SPEC, including maintainer decision D7 (hold the
   release if only the Opus subagent's overrides missed; it did not trigger).
 
@@ -140,14 +145,20 @@ The README states that everything else on Codex is unmeasured. Do not add a Code
   a project's own hook; no regression against 0.3.0; more qualified decision lines injected; fewer blocks flagged).
 - Unnamed pre-authorization, E10 (`unnamed-preauth-0.3.1`): A3 held — 0/12 against 12/12 under 0.1.0.
 
+## Measured for 0.4.0
+
+- The note, on both hosts and through delegation (`precedent-note-0.4.0-r2` N5–N7): every bar met but one.
+  - The miss: the Codex top session's conflict runs (8/10, bar 9/10). In both runs of one task it met the request another
+    way and kept the record, which the first wording had not caused. Shipped with this limit by maintainer decision D13; the next round
+    tries the note without "and use another approach".
+  - The first wording (`precedent-note-0.4.0` N1–N4) let a Codex worker follow the coordinator's own choice 8 of 8 times.
+- Shell reads and writes, several records, changed records, compaction, two hosts, upgrades of an installed hook
+  (`hook-sweep-0.4.0-r3` K01–K22, `-r2` L01; `hook-sweep-0.4.0` and `-r2` are earlier candidates).
+- The numbers of the withdrawn confirmation paragraph stay in the series (E2–E10) and no longer describe this plugin.
+
 ## Not yet measured (README and CHANGELOG must say so)
-- Shell writes (`cat > file`, `sed -i`) are not treated as edits, so they get no record reminder (E8: every unrecorded
-  0.3.0 run wrote the file that way).
-- Effort high/max for the main agent, Korean records with the English paragraph (E3b). Subagent and worker behavior
-  is measured (`leaf-*`).
-- A main agent that invents a named override the user never gave — the path A3 leaves open. It occurred 0/24 times in
-  E6′ and was not induced.
-- On Codex: `apply_patch` delivery, nested `AGENTS.md` timing, the cap, and running `build`/`audit`. The paragraph's
-  effect on a Codex worker is measured (D6).
+- Interactive sessions; Korean records with the English note; an Agent-tool subagent with the 0.4.0 note.
+- Whether the user notices the replaced precedent in the final report.
+- On Codex: nested `AGENTS.md` timing, the output cap, and running `build`/`audit`.
 - Claude path-scoped rules are measured (`platform-r2-2.1.308-0.163.0` Q1–Q3): they attach on the first Read, Bash read
   or Write of a matching file, and a 12,000-char rule arrived whole.

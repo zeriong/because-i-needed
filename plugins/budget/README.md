@@ -4,7 +4,7 @@
 
 <p align="center"><strong>Pick a share of your usage window; when it is reached, every running session stops and asks whether to go on.</strong></p>
 
-<p align="center"><a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-0.1.1-blue" alt="Version"></a> <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT"></a> <a href="https://docs.claude.com/en/docs/claude-code/plugins"><img src="https://img.shields.io/badge/Claude%20Code-Plugin-orange" alt="Claude Code Plugin"></a></p>
+<p align="center"><a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-0.2.0-blue" alt="Version"></a> <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT"></a> <a href="https://docs.claude.com/en/docs/claude-code/plugins"><img src="https://img.shields.io/badge/Claude%20Code-Plugin-orange" alt="Claude Code Plugin"></a></p>
 
 <p align="center"><a href="#start">Start</a> &bull; <a href="#how-it-works">How it works</a> &bull; <a href="#settings-and-state">Settings and state</a> &bull; <a href="#limits-and-status">Limits and status</a> &bull; <a href="#requirements">Requirements</a> &bull; <a href="#installation">Installation</a></p>
 
@@ -39,6 +39,7 @@ budget watches the usage window your account reports and holds every session at 
 
 - `~/.config/because-i-needed/budget.json` (under `$XDG_CONFIG_HOME` when it is set): `{"percent": 80}`. `/budget:mode` writes it; `off` removes it.
 - `~/.config/because-i-needed/budget/`: `pending/<session>.json` while a session's question is open, `acks/<session>.json` after 예 for a window, `usage.json` with the last window a host reported (the dashboard shows it).
+- An open question is dropped when the window resets, when you raise the threshold above the usage, or with `off`. You can ask for either while a session is held: say `off`, or name the new number.
 - A new window asks again. A reset time that moves by seconds counts as the same window, because Codex's reported reset time shifts by a second between readings.
 
 ## Limits and status

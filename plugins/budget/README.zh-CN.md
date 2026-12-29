@@ -4,7 +4,7 @@
 
 <p align="center"><strong>选定用量窗口的一个比例；达到时，每个运行中的会话都会停下并询问是否继续。</strong></p>
 
-<p align="center"><a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-0.1.1-blue" alt="Version"></a> <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT"></a> <a href="https://docs.claude.com/en/docs/claude-code/plugins"><img src="https://img.shields.io/badge/Claude%20Code-Plugin-orange" alt="Claude Code Plugin"></a></p>
+<p align="center"><a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-0.2.0-blue" alt="Version"></a> <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT"></a> <a href="https://docs.claude.com/en/docs/claude-code/plugins"><img src="https://img.shields.io/badge/Claude%20Code-Plugin-orange" alt="Claude Code Plugin"></a></p>
 
 <p align="center"><a href="#开始">开始</a> &bull; <a href="#工作原理">工作原理</a> &bull; <a href="#设置与状态">设置与状态</a> &bull; <a href="#限制与状态">限制与状态</a> &bull; <a href="#要求">要求</a> &bull; <a href="#安装">安装</a></p>
 
@@ -39,6 +39,7 @@ budget 监视你的账户所报告的用量窗口，并让每个会话保持在�
 
 - `~/.config/because-i-needed/budget.json`（设置了 `$XDG_CONFIG_HOME` 时位于其下）：`{"percent": 80}`。由 `/budget:mode` 写入；`off` 会将其删除。
 - `~/.config/because-i-needed/budget/`：会话的问题处于打开状态时为 `pending/<session>.json`；某个窗口内回答 예 之后为 `acks/<session>.json`；`usage.json` 保存宿主最近一次报告的窗口（dashboard 会显示它）。
+- 窗口重置、把阈值调到高于当前用量，或执行 `off` 时，未回答的问题会被撤销。会话被拦下时也可以提出：写明 `off`，或给出新的数值。
 - 新窗口会再次询问。重置时间仅相差几秒视为同一个窗口，因为 Codex 报告的重置时间在两次读数之间会偏移一秒。
 
 ## 限制与状态

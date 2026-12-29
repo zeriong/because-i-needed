@@ -1,5 +1,66 @@
 # Changelog
 
+## [1.6.0] - 2026-12-29
+
+### Changed
+
+- The web and mobile art directors review on the newest Sonnet (Claude Code) or the newest Terra (Codex), at `medium` effort,
+  whatever the main session runs (one exception: Known limit below). Up to 1.5.0 they ran on Opus on Claude Code, and on the main session's family and effort on Codex.
+- Codex: `UX_UI_CODEX_REVIEW_MODEL` and `UX_UI_CODEX_REVIEW_EFFORT` now default to `terra` and `medium`. Values you set still
+  apply. The skill no longer has to know the main session's model, so it no longer asks for it.
+- Claude Code: the check before each dispatch covers the `sonnet` alias, so `ANTHROPIC_DEFAULT_SONNET_MODEL` stops the review and
+  `ANTHROPIC_DEFAULT_OPUS_MODEL` no longer does. `CLAUDE_CODE_EFFORT_LEVEL`, if you set it, replaces `medium`.
+
+### Known limit
+
+- On Claude Code, a main session on an older Sonnet gets a director on that same version (`director-model-1.6.0-r2` M01). The
+  same held for Opus up to 1.5.0 (M03). The skill now has the main session say so in its report (`-r3` S04).
+
+### Why
+
+Maintainer decision, 2026-12-29.
+
+Evidence: z-lab `ux-ui-lab/director-model-1.6.0`. On Claude Code both directors ran on Sonnet at `medium` from a Sonnet main session
+at `high` (E01, E02, S01, S02); without the `effort` line they took over its `high` (E03, E04). On Codex a Sol main at `high` started
+the web director on Terra at `medium` (X01), and the documented command, started directly, did so for both directors (X02, X03).
+Not measured: whether they find as many defects as Opus did.
+
+## [1.5.0] - 2026-12-28
+
+### Fixed
+
+- The commit gate sees a `git commit` followed directly by a shell operator: `git commit;`, `git commit&&…`,
+  `(git commit)`, `git commit>log`, continued on the next line, or preceded by a line that ends in a comment. These passed without an approval.
+- The hash covers binary UI files (a UTF-16 storyboard) and no longer depends on the user's diff settings. An approval
+  written by an earlier version does not match: measure and approve once more.
+- The two art directors name their references by the plugin's absolute path. The relative path does not exist in the
+  user's project, so a director could not open the bar it judges by. The Codex adapter says how to fill in the path there.
+- The rubric shows only the fields that `approve` writes to the approval file.
+
+### Changed
+
+- `approve` needs the hash that `hash` printed before measuring, and refuses when the staged UI has changed since. Claude
+  and Codex in one working tree could approve a component that only the other one had staged.
+- `hash` and `approve` fail when a staged UI file has unstaged edits: the render would show something else.
+- The gate counts the UI files that a call stages itself: `git commit -a`, `git add … && git commit`, `git commit <path>`.
+  These went through without an approval, which 1.4.1 left as a known gap (maintainer decision, 2026-12-28). Approved UI
+  still passes in these forms, and so does a call that stages no UI.
+
+### Added
+
+- Exempt paths: UI files that a committed `.gitattributes` marks `ux-ui-exempt` (fixtures, experiment specimens) need no
+  approval. It needs git 2.40 or later; an uncommitted entry exempts nothing.
+
+### Why
+
+Found in a review of every plugin with Codex as the second reviewer (2026-12-28).
+
+Evidence: z-lab `ux-ui-lab/gate-and-paths-1.5.0-r3`: C01–C34 (1.4.1 and 1.5.0 on the same inputs), and
+`gate-and-paths-1.5.0` (the first candidate, whose `approve` missed an edit made after `hash`) L01: in real Claude
+Code sessions each director, dispatched as a subagent in another project, opened its reference 0/4 times with 1.4.1 and
+4/4 with 1.5.0. Not measured: whether a director that reads its reference reviews better. The README lists what the gate
+still cannot see.
+
 ## [1.4.1] - 2026-09-30
 
 ### Changed

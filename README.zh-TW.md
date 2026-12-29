@@ -50,11 +50,11 @@ codex plugin add context-rail@because-i-needed
 
 安裝器預設使用 Claude Code；`--host codex` 選擇 Codex。Codex 僅支援使用者範圍：省略 `--scope` 或使用 `--scope user`，project/local 範圍會被拒絕。兩個宿主共用技能、腳本和工作流程，每個外掛另附 Codex 清單。Codex 使用自己的提問工具和獨立代理。產生的 harness 使用 `.codex/hooks.json`、`.codex/hooks/`、`.codex/scripts/review-gate.sh`、`.codex/scripts/latest-model.py` 和 `.agents/skills/`，保留現有 Claude 檔案。UI 實測仍需要對應的瀏覽器或行動工具。詳情參閱各外掛的 Codex 章節。
 
-各外掛的 Codex 章節提供設定方式。可分別指定撰寫者與審查者的模型及推理強度；未設定的角色會執行目前工作階段所屬系列的最新模型。harness 可產生 Claude、Codex 或雙方設定。CXC 保留原有跨供應商路由。仍需滿足瀏覽器、裝置條件及掛鉤信任要求。
+各外掛的 Codex 章節提供設定方式。可分別指定撰寫者與審查者的模型及推理強度；未設定的角色會執行目前工作階段所屬系列的最新模型，但 ux-ui 的藝術總監使用最新的 Terra，推理強度為 `medium`。harness 可產生 Claude、Codex 或雙方設定。CXC 保留原有跨供應商路由。仍需滿足瀏覽器、裝置條件及掛鉤信任要求。
 
 ## 外掛
 
-### [harness](plugins/harness) · `v1.3.0`
+### [harness](plugins/harness) · `v1.4.0`
 
 **以事實分析而非範本，打造專屬於專案的 Claude Code 或 Codex harness。** 它會讀取儲存庫實際的分層與關注點分離，推導出每條都引用你程式碼中 `file:line` 的規則，並產生 `project-rules`、具確定性的 `review-gate.sh`、`UserPromptSubmit` hook，以及 `harness-engineering` 技能。
 
@@ -63,7 +63,7 @@ codex plugin add context-rail@because-i-needed
 
 [閱讀 harness 繁體中文 README →](plugins/harness/README.zh-TW.md)
 
-### [ux-ui](plugins/ux-ui) · `v1.4.1`
+### [ux-ui](plugins/ux-ui) · `v1.6.0`
 
 **以真實渲染的實測結果打造 Web 與行動 UI。** 它會擷取真實的螢幕截圖（Web 用 chrome-devtools；React Native / Flutter / iOS / Android 則用行動裝置 MCP 或 CLI 快照 harness），讓藝術總監代理評論這些實測快照，反覆迭代直到 UI 既正確又優雅，並在暫存的 diff 本身取得 APPROVED 之前，阻擋 UI 的 `git commit`。
 
@@ -73,7 +73,7 @@ codex plugin add context-rail@because-i-needed
 
 [閱讀 ux-ui 繁體中文 README →](plugins/ux-ui/README.zh-TW.md)
 
-### [peer-coding](plugins/peer-coding) · `v1.2.0`
+### [peer-coding](plugins/peer-coding) · `v1.3.0`
 
 **Claude × Codex 同儕編排。** 主代理負責規劃並做出每個關卡的決定，把工作分派給快速的 Claude 工作者或批次處理的 Codex 工作者，工作者的模型與推理強度由你選擇（Claude Code 的 `/config` 或 `/peer-coding:mode`），兩個廠商互相審查對方的工作——包括主代理自己的計畫。反駁只有一輪，裁定依據的是證據而不是角色。稽核功能確保兩個廠商從相同的專案指示出發。非官方社群外掛。
 
@@ -83,7 +83,7 @@ codex plugin add context-rail@because-i-needed
 
 [閱讀 peer-coding 繁體中文 README →](plugins/peer-coding/README.zh-TW.md)
 
-### [free-hands](plugins/free-hands) · `v0.7.0`
+### [free-hands](plugins/free-hands) · `v0.8.0`
 
 **將有限目標的清單逐項完成，不提問、不停止。** 遇到原本需要使用者決定的問題時，由五角色討論面板提供建議，主代理依據證據做決定。
 
@@ -94,7 +94,7 @@ codex plugin add context-rail@because-i-needed
 
 [閱讀 free-hands 繁體中文 README →](plugins/free-hands/README.zh-TW.md)
 
-### [dashboard](plugins/dashboard) · `v0.3.0`
+### [dashboard](plugins/dashboard) · `v0.4.0`
 
 **用一行看到你開啟的每個 because-i-needed 模式。** 在 Claude Code 上，提示上方的一行會顯示每個已啟用的 because-i-needed 外掛所宣告的開關——peer-coding 的模式、free-hands 的目標、budget 的門檻，以及之後新增的任何開關——並附上設定它的層級。在 Codex 上則以命令呈現同樣的內容。
 
@@ -104,7 +104,7 @@ codex plugin add context-rail@because-i-needed
 
 [閱讀 dashboard 繁體中文 README →](plugins/dashboard/README.zh-TW.md)
 
-### [budget](plugins/budget) · `v0.1.1`
+### [budget](plugins/budget) · `v0.2.0`
 
 **在你選定的用量額度比例處停下每個執行中的工作階段，由你決定是否繼續。** 超過門檻後，每個工作階段的下一次工具呼叫都會等待一個問題——「지정한 n%에 도달했습니다, 작업을 이어서 진행하시겠어요?」——在 Claude Code 上以自己的對話框呈現（五小時額度），在 Codex 上則作為代理的最後一則訊息（7 天額度）。
 
@@ -114,13 +114,13 @@ codex plugin add context-rail@because-i-needed
 
 [閱讀 budget 繁體中文 README →](plugins/budget/README.zh-TW.md)
 
-### [context-rail](plugins/context-rail) · `v0.3.1`
+### [context-rail](plugins/context-rail) · `v0.4.0`
 
-**已記錄的決定不是每一輪都載入，而是在代理打開它所管轄的檔案時送達。** 它把針對特定檔案的決定從 `CLAUDE.md`/`AGENTS.md` 移到程式碼旁的 `PRECEDENT.md` 紀錄中，並安裝一個專案 hook：當代理讀取或編輯該檔案時注入這些決定，後面附上一段讓代理在推翻決定前先停下詢問的說明。
+**已記錄的決定不是每一輪都載入，而是在代理打開它所管轄的檔案時送達。** 它把針對特定檔案的決定從 `CLAUDE.md`/`AGENTS.md` 移到程式碼旁的 `PRECEDENT.md` 紀錄中，並安裝一個專案 hook：當代理讀取或編輯該檔案時注入這些決定。它們作為先例送達：說明程式碼怎樣變成現在的樣子，以及以前出過什麼問題。你的要求始終優先；決定改變時，代理會覆蓋原紀錄，並告訴你替換了哪一條。
 
-- **適用時機：** 指令檔案因針對特定檔案的決定而不斷膨脹，或代理因一個請求就推翻已記錄的決定時。
+- **適用時機：** 指令檔案因針對特定檔案的決定而不斷膨脹，或不了解來龍去脈的代理重複你已經付過代價的錯誤時。
 - **進入點：** `/context-rail:build` · `$context-rail:build`；檢查用 `/context-rail:audit` · `$context-rail:audit`
-- **注意：** 外掛本身不新增 hook；`build` 在你確認後把 hook 和設定寫入專案。行為效果在 Claude Code 上測量過，段落也在 Codex 工作者上測量過。
+- **注意：** 外掛本身不新增 hook；`build` 在你確認後把 hook 和設定寫入專案。`build` 和 `audit` 只在 Claude Code 上測量過；代理如何使用紀錄則在兩個宿主上都測量過。
 
 [閱讀 context-rail 繁體中文 README →](plugins/context-rail/README.zh-TW.md)
 

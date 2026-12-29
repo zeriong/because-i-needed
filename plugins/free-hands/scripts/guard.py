@@ -7,6 +7,7 @@ goal's `owner:` only. Other sessions in the same repository are left alone. With
 "free-hands" in a prompt to the entry question. Any error means "no effect": a hook must never trap a session because of
 a broken goal file. The same hooks of the owner session feed eta.py, which times each checklist item.
 """
+from datetime import datetime
 import fcntl
 import json
 import os
@@ -63,7 +64,10 @@ def session_of(data):
 
 
 def field(text, name):
-    match = re.search(rf"^{name}:[ \t]*(\S*)[ \t]*$", text, re.MULTILINE)
+    """A metadata line of the header, the part above the first `## ` heading. A line quoted further down (an example
+    under Decisions, say) is not metadata."""
+    header = re.split(r"^##\s", text, maxsplit=1, flags=re.MULTILINE)[0]
+    match = re.search(rf"^{name}:[ \t]*(\S*)[ \t]*$", header, re.MULTILINE)
     return match.group(1) if match else ""
 
 
@@ -122,7 +126,8 @@ def restore_note(goal, info):
     owner = f" This session owns the run: keep `owner: {info['owner']}` in the goal file." if info["owner"] else ""
     if info["items"] and info["iterations"] >= info["max"]:
         return (f"[free-hands: LIMIT] Goal file: {goal} reached max_iterations with {len(info['items'])} items open. "
-                f"Set `status: paused`, report the open items to the user, and stop; asking is allowed again.{owner}")
+                f"Set `status: paused`, report the open items to the user, and stop; asking is allowed again. If the user "
+                f"asks to go on instead, raise `max_iterations` by 40, keep `iterations`, set `status: active` and continue.{owner}")
     wrong = (f" The goal file says `status: {info['status']}` but {len(info['items'])} items are still `- [ ]`: set "
              "it back to active and continue, or mark each such item `- [-] … — needs the user: <why>`; if the user "
              "asked you to stop or wait, set `status: paused`." if info["status"] in FINISHED else "")
@@ -259,7 +264,7 @@ def start_estimator(folder, root, text):
     now = time.time()
     if isinstance(last, (int, float)) and 0 <= now - last < SPAWN_GAP:
         return
-    marker.write_text(json.dumps({"started": now}))
+    eta.write_json(marker, {"started": now})
     subprocess.Popen([sys.executable, str(ESTIMATOR), str(folder), str(root), cli], cwd=str(root),
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                      start_new_session=True)
@@ -317,14 +322,23 @@ def on_session(data):
 
 def budget_question_open(data):
     """budget is asking this session whether to go on past the user's usage threshold (z-lab plugin-platform-lab
-    mod-interactive-2.1.299 I05, budget-lab codex-gate-0.1.0 B03): the user's spending decision outranks never-ask."""
+    mod-interactive-2.1.299 I05, budget-lab codex-gate-0.1.0 B03): the user's spending decision outranks never-ask. A
+    question about a window that has reset since is left over from a session that ended with it open."""
     sid = session_of(data)
     if sid is None:
         return False
     try:
-        return json.loads((BUDGET_PENDING / f"{sid}.json").read_text()).get("open") is True
+        pending = json.loads((BUDGET_PENDING / f"{sid}.json").read_text())
+        return pending.get("open") is True and not window_over(pending.get("resets_at"))
     except (OSError, ValueError, AttributeError):
         return False
+
+
+def window_over(resets_at):
+    """budget stores the reset time as its host reports it: epoch seconds (Codex) or ISO 8601 (Claude Code)."""
+    if isinstance(resets_at, str):
+        resets_at = datetime.fromisoformat(resets_at.replace("Z", "+00:00")).timestamp()
+    return isinstance(resets_at, (int, float)) and resets_at <= time.time()
 
 
 def on_ask(data):
@@ -371,7 +385,7 @@ def rewrite(goal, change):
     """Apply change(text, info) -> new text or None under the goal's lock; return the metadata now on disk, or None when
     nothing was written or the write cannot be confirmed."""
     lock_path = goal.with_name(goal.name + ".lock")
-    with open(lock_path, "a") as lock:
+    with open(lock_path, "a", opener=eta.no_follow) as lock:
         deadline = time.monotonic() + 5
         while True:
             try:

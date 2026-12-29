@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-1.4.1-blue" alt="Version"></a>
+  <a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-1.6.0-blue" alt="Version"></a>
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT"></a>
   <a href="https://docs.claude.com/en/docs/claude-code/plugins"><img src="https://img.shields.io/badge/Claude%20Code-Plugin-orange" alt="Claude Code Plugin"></a>
 </p>
@@ -50,16 +50,16 @@ codex plugin marketplace add https://github.com/zeriong/because-i-needed.git
 codex plugin add ux-ui@because-i-needed
 ```
 
-使用 `$ux-ui:build` 或 `$ux-ui:build-mobile`。Codex 發現相同四個 MCP 伺服器實際提供的工具，並按隨附的藝術總監指令執行獨立唯讀評審。評審使用主工作階段所屬系列的最新模型和主工作階段的推理設定，Claude 藝術總監仍使用 Opus。共用實測要求、後端選擇、三輪上限及綁定暫存 diff 的批准。沒有截圖不能批准。提交閘門僅在已安裝的掛鉤啟用且受信任時生效；仍需準備瀏覽器、行動 SDK 和裝置。
+使用 `$ux-ui:build` 或 `$ux-ui:build-mobile`。Codex 發現相同四個 MCP 伺服器實際提供的工具，並按隨附的藝術總監指令執行獨立唯讀評審。無論主工作階段使用什麼模型和推理強度，藝術總監在 Codex 上都使用最新的 Terra，在 Claude Code 上都使用最新的 Sonnet，推理強度均為 `medium`（例外：主工作階段使用舊版本的 Sonnet 時，見下方 Codex 設定）。共用實測要求、後端選擇、三輪上限及綁定暫存 diff 的批准。沒有截圖不能批准。提交閘門僅在已安裝的掛鉤啟用且受信任時生效；仍需準備瀏覽器、行動 SDK 和裝置。
 
 ### Codex 設定
 
-兩端共用流程、產物與審查標準。Codex 審查模型可以設定，但不代表其輸出或品質與 Claude 相同。啟動 Codex 前設定以下環境變數。省略模型時使用目前工作階段所屬系列的最新模型；已設定的值可以是系列名稱或模型 ID，並會提升至該系列的最新模型。委派的 CLI 使用 `CXC_MODE=off`，主工作階段模式保持不變。若無法判定最新模型（例如沙箱無法重新整理目錄時，技能會先要求在沙箱外重新執行檢查），該步驟會說明原因並停止，不會改用其他模型。Codex 工作階段無法查看自身模型或所屬系列時，會要求你設定該變數。在 Claude Code 中，若 `ANTHROPIC_DEFAULT_<FAMILY>_MODEL` 別名被重新導向至其他模型，該步驟也會停止。
+兩端共用流程、產物與審查標準。Codex 審查模型可以設定，但不代表其輸出或品質與 Claude 相同。如需變更，請在啟動 Codex 前設定以下環境變數。模型值可以是系列名稱或模型 ID，並會提升至該系列的最新模型。委派的 CLI 使用 `CXC_MODE=off`，主工作階段模式保持不變。若無法判定最新模型（例如沙箱無法重新整理目錄時，技能會先要求在沙箱外重新執行檢查），該步驟會說明原因並停止，不會改用其他模型。在 Claude Code 中，模型和推理強度由代理定義指定：若 `ANTHROPIC_DEFAULT_SONNET_MODEL` 別名被重新導向至其他模型，該步驟也會停止；若設定了 `CLAUDE_CODE_EFFORT_LEVEL`，則以該值取代 `medium`。如果主工作階段使用舊版本的 Sonnet，藝術總監也會使用同一版本；以最新的 Sonnet 或其他系列啟動工作階段，則使用最新版本。
 
 | 設定 | 行為 |
 |---|---|
-| `UX_UI_CODEX_REVIEW_MODEL` | Web/行動評審者 模型；預設：目前工作階段所屬系列的最新模型 |
-| `UX_UI_CODEX_REVIEW_EFFORT` | Web/行動評審者 推理強度；預設：目前工作階段推理強度 |
+| `UX_UI_CODEX_REVIEW_MODEL` | Web/行動評審者 模型；預設：`terra`（該系列的最新模型） |
+| `UX_UI_CODEX_REVIEW_EFFORT` | Web/行動評審者 推理強度；預設：`medium` |
 
 `UX_UI_GLOBS` 在兩端指定相同的 UI 檔案範圍。Codex 支援個別設定內建 MCP，例如依下方範例停用未使用的 Flutter。請另行確認 `/hooks` 信任。缺少擷取或稽核工具時，不會將檢查記為完成。
 
@@ -74,7 +74,7 @@ enabled = false
 
 - **只看實測，絕不想像**——技能會操控隨附的 **chrome-devtools MCP** 擷取真實渲染：在 mobile / tablet / desktop 各尺寸下的 default / hover / focus / loading / empty / error / long-content 狀態，外加 DOM/a11y 快照、console + 網路訊號，以及 Lighthouse 稽核。
 - **也支援行動裝置** *（1.1 新增）*——第二個技能 `/ux-ui:build-mobile` 會偵測 App 的技術堆疊（React Native / Expo / Flutter / 原生 iOS / 原生 Android / 行動網頁），選擇能從已啟動的裝置或模擬器回傳**真實像素**的量測後端，並擷取裝置 × 方向 × 狀態矩陣。若沒有任何 MCP 能為該技術堆疊擷取螢幕截圖，就由隨附的 **CLI 快照 harness**（`simctl` / `adb`）代勞。
-- **藝術總監硬性閘門**——`ux-ui-art-director` 代理（Opus）只評論實測產出物；行動裝置則由 `ux-ui-mobile-art-director` 依平台慣例（Apple HIG / Material）判定。只要有任何 critical/major 缺陷 → `CHANGES_REQUIRED`。它們可以自行重新量測狀態（行動版總監僅限可用 MCP 的技術堆疊；在只能用 CLI harness 的技術堆疊上，則改為要求提供擷取結果），但不能修改程式碼（審查者／實作者分離）。
+- **藝術總監硬性閘門**——`ux-ui-art-director` 代理（Claude Code 上為 Sonnet，Codex 上為 Terra，推理強度均為 `medium`）只評論實測產出物；行動裝置則由 `ux-ui-mobile-art-director` 依平台慣例（Apple HIG / Material）判定。只要有任何 critical/major 缺陷 → `CHANGES_REQUIRED`。它們可以自行重新量測狀態（行動版總監僅限可用 MCP 的技術堆疊；在只能用 CLI harness 的技術堆疊上，則改為要求提供擷取結果），但不能修改程式碼（審查者／實作者分離）。
 - **與 diff 綁定的核准**——核准會綁定到暫存 UI diff 的 sha256。只要再次修改 UI，雜湊值就會改變，閘門便會再次阻擋。「核准一次後繼續修改」在結構上不可能發生；不會有過期或偽造的核准。
 - **自主迭代**——build → measure → critique → fix → re-measure，最多 3 輪，不需要使用者額外下指示。第一次提交就是優雅的前端。（行動版迴圈只會在一開始暫停一次，以確認量測後端。）
 - **零設定**——自帶瀏覽器與行動裝置 MCP，也自帶正確性 + 優雅度的標準，因此即使專案什麼都沒設定也能運作。若宿主專案*確實*定義了設計規則，則以那些規則為準。
@@ -160,11 +160,11 @@ plugins/ux-ui/
 ├── hooks/hooks.json                    # PreToolUse → 提交閘門
 ├── scripts/
 │   ├── latest-model.py                 # 藝術總監的最新模型解析器
-│   ├── ui-commit-gate.sh               # 閘門：hash | approve <feature> [dir] | hook-block（Web + 行動裝置類型）
+│   ├── ui-commit-gate.sh               # 閘門：hash | approve <feature> <dir> <hash> | hook-block（Web + 行動裝置類型）
 │   └── mobile-snapshot.sh              # CLI 快照 harness：doctor | capture <ios|android> <dir> <label>
 ├── agents/
-│   ├── ux-ui-art-director.md           # Web 藝術總監（量測 + 評論，Opus）
-│   └── ux-ui-mobile-art-director.md    # 行動版藝術總監（HIG / Material 慣例，Opus）
+│   ├── ux-ui-art-director.md           # Web 藝術總監（量測 + 評論，Sonnet·medium）
+│   └── ux-ui-mobile-art-director.md    # 行動版藝術總監（HIG / Material 慣例，Sonnet·medium）
 └── skills/
     ├── build/                          # Web：measure → critique → iterate → gate
     │   ├── SKILL.md
@@ -215,11 +215,18 @@ plugins/ux-ui/
 `PreToolUse` hook 會在每次 `Bash` 呼叫前執行 `ui-commit-gate.sh`。它會：
 
 1. 放行任何不是 `git commit` 的操作（快速路徑）。
-2. 放行沒有暫存 UI 檔案的提交。
-3. 對於 UI 提交，計算暫存 UI diff 的 sha256，並尋找含有 `verdict: APPROVED` 的 `.ux-ui/approvals/<hash>.json`。
+2. 算出這次提交會包含哪些 UI 檔案：已暫存的，以及同一次呼叫自己暫存的（`git add … && git commit`、`git commit -a`、`git commit <路徑>`）。沒有則放行。
+3. 如果有，就對這些 UI 計算 sha256，並尋找含有 `verdict: APPROVED` 的 `.ux-ui/approvals/<hash>.json`。
 4. 若找到 → 放行。否則 → **exit 2**，阻擋提交並顯示訊息，提示你執行迴圈。
 
-由於核准綁定在 diff 雜湊值上，之後任何 UI 修改都會使其失效——閘門無法偽造，也永遠不會過期。Web 與行動 UI 共用同一個閘門。
+由於核准綁定在這個雜湊值上，之後任何 UI 修改都會使其失效。Web 與行動 UI 共用同一個閘門。
+閘門只讀取命令，從不執行，因此看不到 shell 別名、會提交的腳本、`$VAR` 路徑、由其他命令暫存的檔案（`git mv`、`git stash pop --index`），以及同一次呼叫在暫存前剛寫入的檔案。
+
+**豁免路徑。** 測試 fixture 等不屬於產品的 UI，只要寫進**已提交的** `.gitattributes`，就無需核准即可提交（需要 git 2.40 或更新版本）：
+
+```gitattributes
+fixtures/** ux-ui-exempt
+```
 
 可用 `UX_UI_GLOBS` 環境變數覆寫哪些檔案算作 UI。產出物存放在 `.ux-ui/` 之下；若不想提交它們，請將其加入 `.gitignore`。
 

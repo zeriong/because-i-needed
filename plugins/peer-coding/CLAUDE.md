@@ -26,7 +26,12 @@ installer, not part of this plugin.
   Resolve this path instead of assuming `.git` is a directory, including in linked worktrees.
   An applicable `AGENTS.override.md` wins over `AGENTS.md`; audit it before asserting context parity.
 - `worktree-setup.sh` finds the main tree through `git rev-parse --git-common-dir`, so it works from the main tree,
-  a subdirectory, or inside the worktree itself. It skips anything already present (idempotent).
+  a subdirectory, or inside the worktree itself. It never replaces a file that is already there; a directory that exists in
+  part gets the ignored and untracked files it lacks, what the branch removed stays removed, and nothing is written behind
+  a symlink in the worktree. **Why (z-lab `claude-x-codex-lab/worktree-handoff-1.3.0` S01–S07):** one committed file in
+  `.claude/skills` made it skip the local skills beside it.
+- No heredoc or here-string in these scripts (a test checks it). **Why (S08–S10):** bash 3.2 writes one to a temporary
+  file, which Codex's read-only sandbox refuses.
 - `mode.sh` resolves `CXC_MODE` → project flag → global flag → `off`. The flag file is one line, `mode=on|off`;
   anything else counts as unset. `mode.sh status --json` prints that resolution for the dashboard plugin (root Rule 11,
   `dashboard.json`): `source` is `env`, `project`, `global` or `default`. **Why (z-lab `dashboard-lab/run-0.1.0` D01,
@@ -66,6 +71,8 @@ installer, not part of this plugin.
 | Review JSON shape | `skills/run/references/review.schema.json` | `templates.md` review prompt example |
 | Hook note (four lines, ~100 input tokens — F21) | `hooks/mode-context.sh` | five READMEs (Heads-up: "four-line" and "about 100 input tokens") |
 | What each vendor reads | `context-bridge.md` table | `context-audit.sh` parity column, `host-*.md` Native context |
+| Who commits (the worker leaves changes uncommitted; main commits the accepted files, then merges) | `skills/run/SKILL.md` Gate 2 | `templates.md` Scope |
+| The user's words, the `(coordinator's choice)` mark with its paragraph, and `### Replaced precedents` | `templates.md` | `skills/run/SKILL.md` Gate 2; the order of authority itself is context-rail's `record-format.md` |
 | Command list | the three skill folders | five plugin READMEs (Commands), five root READMEs (Entry) |
 | Newest-model resolver | `scripts/latest-model.py` | byte-identical copies in harness and ux-ui `scripts/` (a test compares them); harness installs it into generated projects |
 
@@ -186,3 +193,10 @@ Additional setting-parity checks: z-lab `claude-x-codex-lab/codex-parity-0.2.0/`
 
 Re-review fixes: z-lab `claude-x-codex-lab/codex-rereview-0.2.0/` (C07, C08).
 Host routing consistently honors configured reviewer model/effort. Audit reports pointer/fallback mentions as checks rather than treating a filename substring as proof of equivalent instructions.
+
+## Evidence — 1.3.0
+
+z-lab `claude-x-codex-lab/worktree-handoff-1.3.0`: S01–S12 (the scripts, 1.2.0 as the control), L01 (a real Codex worker
+leaves its files uncommitted; the merge carries them only when main commits first) and L02 (reviewers held by budget look
+finished on both hosts; the check names them). The marked choice and the report of replaced precedents:
+`precedent-lab/precedent-note-0.4.0-r2` (N5; the mark without the paragraph: `precedent-note-0.4.0` N3). A coordinator following Gate 2's check is not measured.

@@ -85,14 +85,20 @@ class CompatibilityTests(unittest.TestCase):
                 denied = run(["bash", str(gate)], self.repo, payload=payload, env=env)
                 self.assertEqual(denied.returncode, 2, denied.stderr)
                 feature, measure = 'fixture "quoted"', 'measure \\ path'
-                run(["bash", str(gate), "approve", feature, measure], self.repo).check_returncode()
                 digest = run(["bash", str(gate), "hash"], self.repo).stdout.strip()
+                run(["bash", str(gate), "approve", feature, measure, digest], self.repo).check_returncode()
                 approval = json.loads((self.repo / ".ux-ui/approvals" / (digest + ".json")).read_text())
                 self.assertEqual((approval["feature"], approval["measureDir"]), (feature, measure))
                 self.assertEqual(run(["bash", str(gate)], self.repo, payload=payload, env=env).returncode, 0)
                 (self.repo / "screen.html").write_text("<main>changed " + vendor + "</main>")
                 run(["git", "add", "screen.html"], self.repo).check_returncode()
                 self.assertEqual(run(["bash", str(gate)], self.repo, payload=payload, env=env).returncode, 2)
+        for command in ("git commit;", "git commit&&true", "(git commit)", "git commit>log", "git commit|cat"):
+            payload = json.dumps({"cwd": str(self.repo), "tool_input": {"command": command}})
+            self.assertEqual(run(["bash", str(gate)], self.repo, payload=payload).returncode, 2, command)
+        for command in ("git commit-tree HEAD", "git log --grep commit;", "echo commit"):
+            payload = json.dumps({"cwd": str(self.repo), "tool_input": {"command": command}})
+            self.assertEqual(run(["bash", str(gate)], self.repo, payload=payload).returncode, 0, command)
         for payload in ("not-json", "{}", json.dumps({"tool_input": {"command": "git status"}})):
             self.assertEqual(run(["bash", str(gate)], self.repo, payload=payload).returncode, 0)
         run(["git", "rm", "--cached", "-f", "screen.html"], self.repo).check_returncode()
@@ -100,6 +106,114 @@ class CompatibilityTests(unittest.TestCase):
         run(["git", "add", "logic.py"], self.repo).check_returncode()
         payload = json.dumps({"cwd": str(self.repo), "tool_input": {"command": "git commit -m backend"}})
         self.assertEqual(run(["bash", str(gate)], self.repo, payload=payload).returncode, 0)
+
+    def test_ui_gate_approves_only_what_was_measured(self):
+        gate = ROOT / "plugins/ux-ui/scripts/ui-commit-gate.sh"
+        def ui(*args):
+            return run(["bash", str(gate), *args], self.repo)
+        def stage(name, data):
+            (self.repo / name).write_bytes(data)
+            run(["git", "add", name], self.repo).check_returncode()
+        stage("a.tsx", b"one")
+        (self.repo / "a.tsx").write_bytes(b"edited after staging")
+        self.assertEqual(ui("hash").returncode, 1)  # the render would show the unstaged edit
+        stage("a.tsx", b"two")
+        measured = ui("hash").stdout.strip()
+        self.assertEqual(ui("approve", "f", "dir").returncode, 1)
+        (self.repo / "a.tsx").write_bytes(b"edited after the hash")
+        self.assertEqual(ui("approve", "f", "dir", measured).returncode, 1)
+        (self.repo / "a.tsx").write_bytes(b"two")
+        stage("b.tsx", b"another session's component")
+        self.assertEqual(ui("approve", "f", "dir", measured).returncode, 1)
+        self.assertFalse((self.repo / ".ux-ui/approvals").exists())
+        self.assertEqual(ui("approve", "f", "dir", ui("hash").stdout.strip()).returncode, 0)
+        stage("s.storyboard", b"\x00\x01one")  # binary revisions differ, whatever the diff settings
+        run(["git", "config", "core.abbrev", "4"], self.repo).check_returncode()
+        first = ui("hash").stdout.strip()
+        stage("s.storyboard", b"\x00\x01two")
+        self.assertNotEqual(first, ui("hash").stdout.strip())
+
+    def test_ui_gate_reads_past_a_shell_comment(self):
+        resolver = ROOT / "plugins/ux-ui/scripts/commit-roots.py"
+        root = str(self.repo.resolve())
+        for command, want in (("git status # here\ngit commit -m x", 1), ("# don't stop\ngit commit -m x", 1),
+                              ("git commit -m 'fix #12' # done", 1), ("echo a#b; git commit", 1),
+                              ("git status # git commit", 0), ("echo '# git commit'", 0)):
+            out = run([sys.executable, str(resolver), root, str(self.repo)], self.repo, payload=command).stdout
+            self.assertEqual(out, f"{root}\0\0" * want, command)
+
+    def test_ui_gate_reads_what_the_call_itself_stages(self):
+        gate = ROOT / "plugins/ux-ui/scripts/ui-commit-gate.sh"
+        git = lambda *args: run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+                                self.repo).check_returncode()
+        def verdict(command, cwd=None):
+            payload = json.dumps({"cwd": str(cwd or self.repo), "tool_input": {"command": command}})
+            return run(["bash", str(gate)], self.repo, payload=payload).returncode
+        (self.repo / "src").mkdir()
+        (self.repo / "src/a.tsx").write_text("one")
+        (self.repo / "api.py").write_text("x = 1")
+        for command in ("git add -A && git commit -m x", "git add src/a.tsx; git commit -m x"):
+            self.assertEqual(verdict(command), 2, command)  # before the first commit there is no index and no HEAD
+        git("add", "src/a.tsx", "api.py"); git("commit", "-qm", "init")
+        (self.repo / "src/a.tsx").write_text("two")
+        (self.repo / "api.py").write_text("x = 2")
+        heredoc = "git add -A && git commit -m \"$(cat <<'EOF'\nfix: it's done\n\nWhy: it broke\nEOF\n)\""
+        for command in ("git commit -am x", "git commit -a -m x", "git commit -qam x", "git commit --all -m x",
+                        "git commit -m x src/a.tsx", "git commit -m x -- src", "git commit -o src/a.tsx -m x",
+                        "git add src && git commit -m x", "git add 'src/*.tsx' && git commit -m x",
+                        "git add -A 2>/dev/null && git commit -m x", "git add . > log && git commit -m x",
+                        "git add -u; git commit -m x", "git stage .\ngit commit -m x", heredoc,
+                        "git add \\\n  src/a.tsx && git commit -m x", "git add -A && git \\\n  commit -m x",
+                        "git com\\\nmit -am x",
+                        "cd src && git add a.tsx && git commit -m x", "git -C src add . && git commit -m x"):
+            self.assertEqual(verdict(command), 2, command)
+        for command in ("git commit -m x", "git commit -ma", "git commit -m -a", "git add api.py && git commit -m x",
+                        "git commit -m x api.py", "git commit -m x && git add -A", "git add -n . && git commit -m x"):
+            self.assertEqual(verdict(command), 0, command)
+        (self.repo / "src/gone.tsx").write_text("staged, then deleted")
+        git("add", "src/gone.tsx")
+        (self.repo / "src/gone.tsx").unlink()
+        self.assertEqual(verdict("git add -A api.py src/gone.tsx && git commit -m x"), 0)  # only api.py is committed
+        git("rm", "-q", "--cached", "src/gone.tsx")
+        self.assertEqual(verdict("git add . && git commit -m x", self.repo / "src"), 2)
+        # An edit of the same size within the second in which the index was written: only the index's own time gives it away.
+        now = 1700000000
+        os.utime(self.repo / "src/a.tsx", (now, now))
+        (self.repo / "api.py").write_text("x = 1")
+        git("add", "-A"); git("commit", "-qm", "two")
+        (self.repo / "src/a.tsx").write_text("six")
+        for path in ("src/a.tsx", ".git/index"):
+            os.utime(self.repo / path, (now, now))
+        self.assertEqual(verdict("git add -A && git commit -m x"), 2)
+        index = (self.repo / ".git/index").read_bytes()
+        verdict("git add -A && git commit -m x")
+        self.assertEqual((self.repo / ".git/index").read_bytes(), index)
+        # What was approved passes in any form; the same call with other UI does not.
+        git("add", "src/a.tsx")
+        digest = run(["bash", str(gate), "hash"], self.repo).stdout.strip()
+        run(["bash", str(gate), "approve", "f", "dir", digest], self.repo).check_returncode()
+        for command in ("git commit -m x", "git add -A && git commit -m x", "git commit -am x", "git commit -m x src/a.tsx"):
+            self.assertEqual(verdict(command), 0, command)
+        (self.repo / "src/b.tsx").write_text("never measured")
+        self.assertEqual(verdict("git add -A && git commit -m x"), 2)
+        self.assertEqual(verdict("git add -u && git commit -m x"), 0)
+
+    def test_ui_gate_exempts_only_what_a_committed_attribute_names(self):
+        gate = ROOT / "plugins/ux-ui/scripts/ui-commit-gate.sh"
+        def verdict(command):
+            payload = json.dumps({"cwd": str(self.repo), "tool_input": {"command": command}})
+            return run(["bash", str(gate)], self.repo, payload=payload).returncode
+        (self.repo / "fixtures").mkdir()
+        (self.repo / "fixtures/x.html").write_text("specimen")
+        (self.repo / ".gitattributes").write_text("fixtures/** ux-ui-exempt\n")
+        run(["git", "add", "-A"], self.repo).check_returncode()
+        self.assertEqual(verdict("git commit -m x"), 2)  # written and staged, not committed
+        run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "attributes", "--",
+             ".gitattributes"], self.repo).check_returncode()
+        for command in ("git commit -m x", "git add -A && git commit -m x"):
+            self.assertEqual(verdict(command), 0, command)
+        (self.repo / "app.html").write_text("product")
+        self.assertEqual(verdict("git add -A && git commit -m x"), 2)
 
     def test_ui_gate_filename_safe_hashes_and_glob_shadowing(self):
         gate = ROOT / "plugins/ux-ui/scripts/ui-commit-gate.sh"
@@ -113,7 +227,7 @@ class CompatibilityTests(unittest.TestCase):
                 run(["git", "--literal-pathspecs", "add", "--", name], self.repo).check_returncode()
                 before = run(["bash", str(gate), "hash"], self.repo).stdout.strip()
                 self.assertTrue(before)
-                run(["bash", str(gate), "approve", "fixture"], self.repo).check_returncode()
+                run(["bash", str(gate), "approve", "fixture", "dir", before], self.repo).check_returncode()
                 source.write_text("<p>after</p>")
                 run(["git", "--literal-pathspecs", "add", "--", name], self.repo).check_returncode()
                 after = run(["bash", str(gate), "hash"], self.repo).stdout.strip()
@@ -139,7 +253,8 @@ class CompatibilityTests(unittest.TestCase):
         for command in commands:
             payload = json.dumps({"cwd": str(self.repo), "tool_input": {"command": command}})
             self.assertEqual(run(["bash", str(gate)], self.repo, payload=payload).returncode, 2)
-        run(["bash", str(gate), "approve", "fixture"], nested).check_returncode()
+        digest = run(["bash", str(gate), "hash"], nested).stdout.strip()
+        run(["bash", str(gate), "approve", "fixture", "dir", digest], nested).check_returncode()
         self.assertTrue((target / ".ux-ui/approvals").is_dir())
         self.assertFalse((nested / ".ux-ui").exists())
         fake_bin = self.repo / "fake-bin"
@@ -306,6 +421,69 @@ class CompatibilityTests(unittest.TestCase):
         self.assertFalse((self.repo / ".codex/hooks.json").exists())
         self.assertEqual(run(args + ["--replace-hook"], self.repo).returncode, 0)
         self.assertNotIn("echo custom", hook.read_text())
+
+    def test_worktree_setup_adds_only_the_untracked_files_a_worktree_lacks(self):
+        identity = ["-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+        shared = self.repo / ".claude/skills/shared"
+        shared.mkdir(parents=True)
+        (shared / "SKILL.md").write_text("tracked")
+        (shared / "removed.md").write_text("tracked")
+        (self.repo / ".gitignore").write_text(".claude/skills/personal/\n.claude-x-codex/\n")
+        run(["git", "add", "-A"], self.repo).check_returncode()
+        run(["git", *identity, "commit", "-qm", "init"], self.repo).check_returncode()
+        personal = self.repo / ".claude/skills/personal/my notes"
+        personal.mkdir(parents=True)
+        (personal / "SKILL.md").write_text("ignored")
+        (shared / "local.md").write_text("untracked")
+        (shared / "SKILL.md").write_text("changed in the main tree")
+        (self.repo / ".claude-x-codex").mkdir()
+        (self.repo / ".claude-x-codex/context-manifest").write_text("copy .claude/skills\n")
+        linked = Path(self.temp.name) / "worker tree"
+        run(["git", "worktree", "add", "-q", str(linked), "-b", "worker"], self.repo).check_returncode()
+        (linked / ".claude/skills/shared/removed.md").unlink()  # its branch dropped this file
+        script = ROOT / "plugins/peer-coding/scripts/worktree-setup.sh"
+        for _ in range(2):  # running it again changes nothing
+            result = run(["bash", str(script), str(linked)], self.repo)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            skills = linked / ".claude/skills"
+            self.assertEqual((skills / "personal/my notes/SKILL.md").read_text(), "ignored")
+            self.assertEqual((skills / "shared/local.md").read_text(), "untracked")
+            self.assertEqual((skills / "shared/SKILL.md").read_text(), "tracked")
+            self.assertFalse((skills / "shared/removed.md").exists())
+
+    def test_peer_coding_scripts_need_no_temporary_file(self):
+        # bash 3.2 writes a heredoc or here-string to a temporary file; a read-only Codex sandbox refuses it.
+        for path in [*(ROOT / "plugins/peer-coding").glob("*/*.sh")]:
+            code = "\n".join(l for l in path.read_text().splitlines() if not l.lstrip().startswith("#"))
+            self.assertNotRegex(code, r"(?<!<)<<-?\s*['\"]?\w|<<<", path.name)
+
+    def test_worktree_setup_stays_inside_the_worktree_and_respects_its_branch(self):
+        def git(*args, cwd=None):
+            run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args], cwd or self.repo).check_returncode()
+        skills = self.repo / ".claude/skills"
+        for name in ("shared/a.md", "gone/SKILL.md", "plain.md"):
+            (skills / name).parent.mkdir(parents=True, exist_ok=True)
+            (skills / name).write_text("tracked")
+        git("add", "-A"); git("commit", "-qm", "skills")
+        linked, outside = Path(self.temp.name) / "wt", Path(self.temp.name) / "outside"
+        git("worktree", "add", "-q", str(linked), "-b", "worker")
+        git("rm", "-rq", ".claude/skills", cwd=linked)
+        outside.mkdir()
+        (linked / ".claude/skills").mkdir(parents=True)
+        (linked / ".claude/skills/shared").symlink_to(outside)
+        (skills / "shared/local.md").write_text("untracked")
+        (skills / "gone/local.md").write_text("untracked")
+        (skills / "staged.md").write_text("added, not committed")
+        git("add", ".claude/skills/staged.md")
+        (self.repo / ".claude-x-codex").mkdir()
+        (self.repo / ".claude-x-codex/context-manifest").write_text(
+            "copy .claude/skills/gone\ncopy .claude/skills\ncopy .claude/skills/plain.md\ncopy .claude/skills/shared/local.md\n")
+        result = run(["bash", str(ROOT / "plugins/peer-coding/scripts/worktree-setup.sh"), str(linked)], self.repo)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(list(outside.iterdir()), [])  # nothing written through the link
+        self.assertIn("behind a symlink", result.stdout)
+        got = sorted(str(p.relative_to(linked / ".claude/skills")) for p in (linked / ".claude/skills").rglob("*") if p.is_file())
+        self.assertEqual(got, ["gone/local.md", "staged.md"])  # not what the branch removed
 
     def test_linked_worktree_mode_exclusion_and_override_audit(self):
         # Reuse existing history in a disposable clone; never create a commit.

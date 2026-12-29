@@ -93,8 +93,11 @@ def run_of(state):
 def ref(key):
     """An item's key as the record files hold it. Every write and lookup goes through here: an estimate stored under
     the cut text of an item longer than REF once never matched it, so the item stayed out of the total and was asked
-    again every minute (z-lab eta-large-calibrate-0.7.0)."""
-    return key[:REF] if isinstance(key, str) else None
+    again every minute (z-lab eta-large-calibrate-0.7.0). The cut text ends in a digest of the whole, so two items that
+    only differ further on keep their own estimates."""
+    if not isinstance(key, str) or len(key) <= REF:
+        return key if isinstance(key, str) else None
+    return key[:REF - 17] + "#" + hashlib.sha256(key.encode()).hexdigest()[:16]
 
 
 def estimates(folder, run):
@@ -210,15 +213,26 @@ def read_json(path):
     return data if isinstance(data, dict) else None
 
 
-def write_json(path, data):
+def no_follow(path, flags):
+    """An opener for the files kept in `.free-hands/`: a checkout can hold a symlink under one of their names, and a
+    hook must not write through it to a file outside the project."""
+    return os.open(path, flags | os.O_NOFOLLOW, 0o666)
+
+
+def write_text(path, text):
+    """Replace the file, a planted symlink included, in one step."""
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".tmp.")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as out:
-            json.dump(data, out)
+            out.write(text)
         os.replace(tmp, path)
     finally:
         if os.path.exists(tmp):
             os.unlink(tmp)
+
+
+def write_json(path, data):
+    write_text(path, json.dumps(data))
 
 
 class Locked:
@@ -228,7 +242,7 @@ class Locked:
         self.path, self.handle, self.acquired = folder / "eta.lock", None, False
 
     def __enter__(self):
-        self.handle = open(self.path, "a")
+        self.handle = open(self.path, "a", opener=no_follow)
         deadline = time.monotonic() + 2
         while True:
             try:
@@ -344,7 +358,7 @@ def observe(folder, text, event, data, now=None, ended=False):
                              "est_min": minutes, "estimator": estimator, "actual_min": round(seconds / 60.0, 2),
                              "batch": len(finished), "outcome": "done" if mark == "x" else "skipped",
                              "model": state["model"], "family": family(state["model"]), "effort": state.get("effort")})
-            with open(folder / HISTORY, "a", encoding="utf-8") as history:
+            with open(folder / HISTORY, "a", encoding="utf-8", opener=no_follow) as history:
                 history.write("".join(json.dumps(row) + "\n" for row in rows))
             state["mark"] = state["active"]
         if ended:
@@ -364,7 +378,7 @@ def tick(folder, text, now):
             return
     except (OSError, UnicodeDecodeError):
         pass
-    path.write_text(shown, encoding="utf-8")
+    write_text(path, shown)
 
 
 def pending(folder, text):

@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-1.3.0-blue" alt="Version"></a>
+  <a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-1.4.0-blue" alt="Version"></a>
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT"></a>
   <a href="https://docs.claude.com/en/docs/claude-code/plugins"><img src="https://img.shields.io/badge/Claude%20Code-Plugin-orange" alt="Claude Code Plugin"></a>
 </p>
@@ -71,7 +71,7 @@ codex plugin add harness@because-i-needed
 ## 特性
 
 - **基于事实推导规则**——每条规则都来自对真实代码的 verdict，而不是模板。没有 `file:line` 引用的论断一律丢弃。
-- **门禁优先的强制执行**——能够确定性检查的规则会变成 `review-gate.sh` 中基于退出码的门禁。只能定性判断的规则则作为建议性（advisory）规则保留，并在每次提示时呈现给 Claude。
+- **门禁优先的强制执行**——能够确定性检查的规则会变成 `review-gate.sh` 中基于退出码的门禁。只能定性判断的规则则作为建议性（advisory）规则保留，并在每次提示时呈现给 Claude。门禁会把分支上的提交与已暂存、未暂存和未跟踪的更改一起检查；`--rule=<名称>` 只运行一条规则。
 - **感知副作用的回退**——构建过程中只要应用了任何补丁，就强制回到 Phase 1。harness 假定改动一行就可能让之前所有的 verdict 失效。
 - **双评审交叉检查**——在宣布完成之前，构建流程会并行启动一个 Opus 智能体和一个 Sonnet 智能体（全新启动，不共享上下文），并依据六个质量维度综合它们的 JSON 报告。
 - **Worse/better case 索引**——每条规则都附带一份 `docs/conventions/<rule>.md`，其中包含你仓库里实际存在问题的代码和实际的改进写法，并附有便于 grep 的关键词。

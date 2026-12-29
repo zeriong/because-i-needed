@@ -4,7 +4,7 @@
 
 <p align="center"><strong>指定用量額度的一個比例；達到時，每個執行中的工作階段都會停下來，詢問是否繼續。</strong></p>
 
-<p align="center"><a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-0.1.1-blue" alt="版本"></a> <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="授權：MIT"></a> <a href="https://docs.claude.com/en/docs/claude-code/plugins"><img src="https://img.shields.io/badge/Claude%20Code-Plugin-orange" alt="Claude Code 外掛"></a></p>
+<p align="center"><a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-0.2.0-blue" alt="版本"></a> <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="授權：MIT"></a> <a href="https://docs.claude.com/en/docs/claude-code/plugins"><img src="https://img.shields.io/badge/Claude%20Code-Plugin-orange" alt="Claude Code 外掛"></a></p>
 
 <p align="center"><a href="#開始">開始</a> &bull; <a href="#運作方式">運作方式</a> &bull; <a href="#設定與狀態">設定與狀態</a> &bull; <a href="#限制與狀態">限制與狀態</a> &bull; <a href="#需求">需求</a> &bull; <a href="#安裝">安裝</a></p>
 
@@ -39,6 +39,7 @@ budget 會監看你的帳號回報的用量額度，並讓每個工作階段都�
 
 - `~/.config/because-i-needed/budget.json`（設定了 `$XDG_CONFIG_HOME` 時位於其下）：`{"percent": 80}`。`/budget:mode` 會寫入它；`off` 會移除它。
 - `~/.config/because-i-needed/budget/`：工作階段的問題開啟期間有 `pending/<session>.json`，針對某個額度回答 예 之後有 `acks/<session>.json`，以及 `usage.json`，記錄宿主最近回報的額度（dashboard 會顯示它）。
+- 額度重置、把門檻調到高於目前用量，或執行 `off` 時，未回答的問題會被撤銷。工作階段被攔住時也可以提出：寫明 `off`，或給出新的數值。
 - 新的額度視窗會再次詢問。重置時間只差幾秒視為同一個額度視窗，因為 Codex 回報的重置時間在兩次讀取之間會有一秒的偏移。
 
 ## 限制與狀態

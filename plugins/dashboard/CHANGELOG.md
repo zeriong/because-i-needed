@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.4.0] - 2026-12-28
+
+### Fixed
+
+- Claude Code: the installation that applies to the project is the one shown. A plugin installed for another project was
+  picked when it came first in the install records, and an outer project's installation won over the inner one's.
+- Codex: a plugin table whose header carries a comment (`[plugins."x@y"] # note`) or uses single quotes is read.
+
+### Why
+
+Found in a review of every plugin with Codex as the second reviewer (2026-12-28). The dashboard could show, and run the
+status command of, a version the project does not use.
+
+Evidence: z-lab `dashboard-lab/install-pick-0.4.0` (D12–D18, 0.3.0 and 0.4.0 on the same inputs). Not measured: the band
+in a live session with two installations.
+
 ## [0.3.0] - 2026-11-16
 
 ### Added

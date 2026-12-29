@@ -4,7 +4,7 @@
 
 <p align="center"><strong>使用量ウィンドウの割合を決めておくと、そこに達した時点で実行中のすべてのセッションが止まり、続けるかどうかを尋ねます。</strong></p>
 
-<p align="center"><a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-0.1.1-blue" alt="バージョン"></a> <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="ライセンス: MIT"></a> <a href="https://docs.claude.com/en/docs/claude-code/plugins"><img src="https://img.shields.io/badge/Claude%20Code-Plugin-orange" alt="Claude Code プラグイン"></a></p>
+<p align="center"><a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-0.2.0-blue" alt="バージョン"></a> <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="ライセンス: MIT"></a> <a href="https://docs.claude.com/en/docs/claude-code/plugins"><img src="https://img.shields.io/badge/Claude%20Code-Plugin-orange" alt="Claude Code プラグイン"></a></p>
 
 <p align="center"><a href="#開始">開始</a> &bull; <a href="#仕組み">仕組み</a> &bull; <a href="#設定と状態">設定と状態</a> &bull; <a href="#制限と状態">制限と状態</a> &bull; <a href="#必要条件">必要条件</a> &bull; <a href="#インストール">インストール</a></p>
 
@@ -39,6 +39,7 @@ budget はアカウントが報告する使用量ウィンドウを監視し、�
 
 - `~/.config/because-i-needed/budget.json`（`$XDG_CONFIG_HOME` が設定されていればその下）: `{"percent": 80}`。`/budget:mode` が書き込み、`off` で削除されます。
 - `~/.config/because-i-needed/budget/`: セッションの質問が開いている間は `pending/<session>.json`、ウィンドウに対して 예 と答えた後は `acks/<session>.json`、ホストが最後に報告したウィンドウを記した `usage.json`（dashboard が表示します）。
+- 開いている質問は、ウィンドウがリセットされたとき、しきい値を使用量より上げたとき、または `off` にしたときに取り消されます。セッションが保留されている間でも頼めます。`off` と書くか、新しい数値を示してください。
 - 新しいウィンドウでは再び尋ねます。リセット時刻が数秒ずれても同じウィンドウとみなします。Codex が報告するリセット時刻は、読み取りのたびに1秒ずれるためです。
 
 ## 制限と状態

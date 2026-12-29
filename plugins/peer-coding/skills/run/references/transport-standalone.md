@@ -136,3 +136,26 @@ only prints a warning on stderr and runs at the default effort, so check stderr 
 
 Launch ready tasks in the background (`&`) up to `CXC_PARALLEL`, then `wait`. Check
 each return file exists and follows the return format before running its task gate.
+
+## Held by budget
+
+The budget plugin asks before an account goes past the user's usage threshold, and a child has nobody to ask. Your own
+session's yes does not cover it: each session answers for itself.
+
+Check before you read a return or a review. A held child leaves nothing that says so where you would look: a Codex
+reviewer under `--output-schema` still returns valid JSON (no findings, either verdict), and a Claude child exits 0 with
+`result: ""` and `structured_output: null` (Codex CLI 0.180.0, Claude Code 2.1.358). Budget keeps the open question under
+the child's session id:
+
+```bash
+id=$(sed -n 's/^session id: //p' "<log>" | head -1)      # Claude: id=$(jq -r .session_id "<raw.json>")
+[ -f "${XDG_CONFIG_HOME:-$HOME/.config}/because-i-needed/budget/pending/$id.json" ] && echo "held by budget"
+```
+
+- **Codex child** — after the user's yes, continue the same session from its working directory:
+  `CXC_MODE=off codex exec resume "$id" "예" < /dev/null` with the `-m`, `-c` and `-o` options of the first call. It
+  takes up the task where it stopped. For a reviewer add `--output-schema` again and `-c 'sandbox_mode="read-only"'`;
+  the new `-o` file replaces the empty review.
+- **Claude child** — `claude -p` cannot be answered. The user raises the threshold or turns it off (`budget:mode`), then you
+  dispatch the task again.
+- The user's no ends the lane: report what is done and what is left.

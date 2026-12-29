@@ -50,11 +50,11 @@ Start a new Codex session and invoke `$harness:build`, `$ux-ui:build`, `$ux-ui:b
 
 The installer defaults to Claude Code; `--host codex` selects Codex. Codex installs at user scope: omit `--scope` or use `--scope user`; project/local scope is rejected. Skills, scripts and workflow contracts are shared; each plugin includes a Codex manifest. Codex execution uses its own questions and independent agents. The harness generates `.codex/hooks.json`, `.codex/hooks/`, `.codex/scripts/review-gate.sh`, `.codex/scripts/latest-model.py` and `.agents/skills/`; existing Claude artifacts are preserved. UI measurement still requires the relevant browser/mobile tools. See each plugin's Codex section for details.
 
-Each plugin documents its Codex settings below. Models and effort can be selected per writer/reviewer role; unconfigured roles run the newest model of the active session's family. The harness can generate Claude, Codex or both layouts. CXC retains its cross-vendor model routing. Browser/device requirements and hook trust still apply.
+Each plugin documents its Codex settings below. Models and effort can be selected per writer/reviewer role; unconfigured roles run the newest model of the active session's family, except ux-ui's art directors, which run the newest Terra at `medium` effort. The harness can generate Claude, Codex or both layouts. CXC retains its cross-vendor model routing. Browser/device requirements and hook trust still apply.
 
 ## Plugins
 
-### [harness](plugins/harness) · `v1.3.0`
+### [harness](plugins/harness) · `v1.4.0`
 
 **Build a project-tailored Claude Code or Codex harness from fact-based analysis, not a template.** It reads your repo's actual layering and separation of concerns, derives rules that each cite a `file:line` in your code, and generates `project-rules`, a deterministic `review-gate.sh`, a `UserPromptSubmit` hook, and a `harness-engineering` skill.
 
@@ -63,7 +63,7 @@ Each plugin documents its Codex settings below. Models and effort can be selecte
 
 [Read the harness README →](plugins/harness)
 
-### [ux-ui](plugins/ux-ui) · `v1.4.1`
+### [ux-ui](plugins/ux-ui) · `v1.6.0`
 
 **Build web and mobile UI measured on the real render.** It captures real screenshots (chrome-devtools for web; a mobile MCP or CLI snapshot harness for React Native / Flutter / iOS / Android), has an art-director agent critique those measured snapshots, iterates until the UI is correct and elegant, and blocks `git commit` of UI until the exact staged diff is APPROVED.
 
@@ -73,7 +73,7 @@ Each plugin documents its Codex settings below. Models and effort can be selecte
 
 [Read the ux-ui README →](plugins/ux-ui)
 
-### [peer-coding](plugins/peer-coding) · `v1.2.0`
+### [peer-coding](plugins/peer-coding) · `v1.3.0`
 
 **Claude × Codex peer orchestration.** The main agent plans and owns every gate, routes work to fast Claude or bulk Codex workers whose models and efforts you choose (Claude Code `/config` or `/peer-coding:mode`), and the two vendors review each other's work — the main agent's own plan included — with one rebuttal round and evidence, not role, deciding. An audit makes sure both vendors start from the same project instructions. Unofficial community plugin.
 
@@ -83,7 +83,7 @@ Each plugin documents its Codex settings below. Models and effort can be selecte
 
 [Read the peer-coding README →](plugins/peer-coding)
 
-### [free-hands](plugins/free-hands) · `v0.7.0`
+### [free-hands](plugins/free-hands) · `v0.8.0`
 
 **Carry a finite goal through its checklist without asking or stopping.** When a decision would normally go to you, a five-role panel advises and the main agent decides from evidence.
 
@@ -94,7 +94,7 @@ Each plugin documents its Codex settings below. Models and effort can be selecte
 
 [Read the free-hands README →](plugins/free-hands)
 
-### [dashboard](plugins/dashboard) · `v0.3.0`
+### [dashboard](plugins/dashboard) · `v0.4.0`
 
 **See every because-i-needed mode you have on, in one line.** On Claude Code a line above the prompt shows each switch an enabled because-i-needed plugin declares — peer-coding's mode, a free-hands goal, a budget threshold, and any added later — with the level that sets it. On Codex the same is a command.
 
@@ -104,7 +104,7 @@ Each plugin documents its Codex settings below. Models and effort can be selecte
 
 [Read the dashboard README →](plugins/dashboard)
 
-### [budget](plugins/budget) · `v0.1.1`
+### [budget](plugins/budget) · `v0.2.0`
 
 **Stop every running session at a share of your usage window you choose, and decide whether to go on.** Past the threshold, each session's next tool call waits for one question — "지정한 n%에 도달했습니다, 작업을 이어서 진행하시겠어요?" — on Claude Code in its own dialog (five-hour window), on Codex as the agent's last message (7-day window).
 
@@ -114,13 +114,13 @@ Each plugin documents its Codex settings below. Models and effort can be selecte
 
 [Read the budget README →](plugins/budget)
 
-### [context-rail](plugins/context-rail) · `v0.3.1`
+### [context-rail](plugins/context-rail) · `v0.4.0`
 
-**Recorded decisions reach the agent when it opens the file they govern, not on every turn.** It moves file-specific decisions out of `CLAUDE.md`/`AGENTS.md` into `PRECEDENT.md` records beside the code, and installs a project hook that injects a file's decisions — with a paragraph that makes the agent stop and ask before overturning one — when the agent reads or edits the file.
+**Recorded decisions reach the agent when it opens the file they govern, not on every turn.** It moves file-specific decisions out of `CLAUDE.md`/`AGENTS.md` into `PRECEDENT.md` records beside the code, and installs a project hook that injects a file's decisions when the agent reads or edits the file. They arrive as precedents: how the code came to be this way and what went wrong before. What you ask for comes first; a changed decision overwrites its record, and the agent tells you which one it replaced.
 
-- **Use it when** your instruction files keep growing with decisions about specific files, or agents reverse a recorded decision because someone asked.
+- **Use it when** your instruction files keep growing with decisions about specific files, or agents that don't know the history repeat a mistake you already paid for.
 - **Entry:** `/context-rail:build` · `$context-rail:build`; `/context-rail:audit` · `$context-rail:audit` to check
-- **Heads-up:** the plugin adds no hooks of its own; `build` writes a hook and settings into your project after you confirm. Behavior is measured on Claude Code, and on a Codex worker for the paragraph.
+- **Heads-up:** the plugin adds no hooks of its own; `build` writes a hook and settings into your project after you confirm. `build` and `audit` are measured on Claude Code only; how agents use the records is measured on both hosts.
 
 [Read the context-rail README →](plugins/context-rail)
 

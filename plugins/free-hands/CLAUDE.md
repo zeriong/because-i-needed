@@ -25,6 +25,13 @@ Contents: the `run` skill and Codex adapter, five read-only panel roles, `dashbo
   free-hands; z-lab `plugin-platform-lab/mod-interactive-2.1.299` I05, `budget-lab/codex-gate-0.1.0` B03 →
   `budget-lab/run-0.1.0` R04, R07, `-r2` R12):** 0.3.0 blocked the question on Claude Code and, on Codex, the end of the
   gated turn.
+- A pending budget question whose window has reset no longer counts as open. Metadata is read from the header only, never
+  from a quoted `owner:` further down. The hooks replace the `.free-hands/` record files and never write through a link.
+  A panel reply older than its brief counts as missing. **Why (z-lab `free-hands-lab/guard-sweep-0.8.0` H01–H11):** each
+  gap switched a guard off, or let an old answer count, without anyone noticing.
+- The ask guard's matcher names every question tool of both hosts, each in full: `AskUserQuestion`, `request_user_input`,
+  `request_user_input_async`. **Why (`guard-sweep-0.8.0` L01, Codex 0.180.0):** a matcher matches whole names, and the
+  asynchronous tool, offered in Codex's default mode, passed.
 - `guard.py status` prints the goal's state for the dashboard (root Rule 11, `dashboard.json`), with the expected finish
   while the goal is active and the goal file in `watch`. **Why (`dashboard-lab/run-0.1.0` D01, D04; `run-0.3.0` D09):**
   the dashboard redraws mid-turn only when a watched file changes.
@@ -37,7 +44,8 @@ Contents: the `run` skill and Codex adapter, five read-only panel roles, `dashbo
   session; answers appended to `.free-hands/estimates.jsonl`; at most one start per minute per goal folder, one at a
   time (lock), an item asked once per run; an item the agent rewords keeps its estimate (open keys that vanish pair in
   order with keys that appear in the same edit; J05). Every item key the record files hold, written or looked up, goes
-  through `eta.ref` (the first 200 characters): an estimate stored cut and looked up whole never matched, so a long item
+  through `eta.ref` (up to 200 characters; a longer item keeps its start and ends in a digest, so two items that differ
+  only at the end stay apart — `guard-sweep-0.8.0`): an estimate stored cut and looked up whole never matched, so a long item
   was left out of the finish and asked about again on every start (`eta-large-calibrate-0.7.0` K04, `eta-key-fix-0.7.0`
   Q01–Q03). Actual times come only from hooks: the clock in `.free-hands/eta.json`, one
   row per finished item in `.free-hands/timings.jsonl`. Keep the three file names (root Rule 8). **Why (maintainer
@@ -77,6 +85,9 @@ Contents: the `run` skill and Codex adapter, five read-only panel roles, `dashbo
 Use SemVer for this plugin: MAJOR for a breaking goal-file format or command change; MINOR when a rule, role, or hook behavior is added or changed; PATCH for documentation changes. **Why (root Rule 2):** installed copies are version-keyed, so changes must be classified and released consistently.
 
 ## Evidence
+
+0.8.0 review fixes: z-lab `free-hands-lab/guard-sweep-0.8.0` H01–H11 (scripts run directly, 0.7.0 as the control) and
+L01 (the question tool in a Codex session); unit tests in `GuardTest`, `EtaTest`, `PanelTallyTest`, `ShellGuardTest`.
 
 0.7.0 overrun: z-lab `free-hands-lab/eta-local-replay-0.7.0` L01–L04 (the report reproduced; local learning
 alone did not help) and `eta-live-replay-0.7.0` V01–V03 (replay only); backlog item 25, D23. Factors on larger tasks:

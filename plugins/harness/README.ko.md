@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-1.3.0-blue" alt="Version"></a>
+  <a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-1.4.0-blue" alt="Version"></a>
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT"></a>
   <a href="https://docs.claude.com/en/docs/claude-code/plugins"><img src="https://img.shields.io/badge/Claude%20Code-Plugin-orange" alt="Claude Code Plugin"></a>
 </p>
@@ -71,7 +71,7 @@ Codex에서 보호된 `.codex/`와 `.agents/`에 쓰려면 승인이 필요할 �
 ## 핵심 특징
 
 - **Fact 기반 룰 도출** — 모든 룰은 실제 코드 분석 결과(verdict)에서 나옵니다. `file:line` 인용이 없는 주장은 즉시 폐기됩니다.
-- **Gate 우선 강제** — 결정론적으로 검사 가능한 룰은 `review-gate.sh`의 exit code 게이트가 됩니다. 정성적 판단이 필요한 룰은 advisory로 분류되어 매 프롬프트마다 Claude에게 주입됩니다.
+- **Gate 우선 강제** — 결정론적으로 검사 가능한 룰은 `review-gate.sh`의 exit code 게이트가 됩니다. 정성적 판단이 필요한 룰은 advisory로 분류되어 매 프롬프트마다 Claude에게 주입됩니다. 게이트는 브랜치의 커밋과 스테이지된 변경·스테이지 안 된 변경·추적되지 않는 파일을 함께 검사하며, `--rule=<이름>`으로 룰 하나만 실행할 수 있습니다.
 - **사이드이펙트 인지 회귀** — 빌드 중 단 한 줄이라도 패치가 적용되면 Phase 1으로 회귀합니다. 한 줄 변경이 이전 verdict들을 무효화할 수 있다는 가정입니다.
 - **2-reviewer 교차 검증** — done 선언 전에 Opus 1개 + Sonnet 1개를 병렬로 fresh-spawn하고, 6가지 품질 기준에 대한 JSON 리포트를 메인이 종합합니다.
 - **Worse/Better case 인덱싱** — 모든 룰은 `docs/conventions/<rule>.md`로 함께 출력됩니다. 실제 repo의 문제 코드와 개선 형태, 그리고 grep 가능한 키워드 인덱스가 포함됩니다.

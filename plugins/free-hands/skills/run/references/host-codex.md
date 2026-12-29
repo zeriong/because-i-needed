@@ -7,9 +7,10 @@ Read with `SKILL.md`; every command lives there. This file says how its steps ma
 - `$free-hands:run <goal>` enters at once. The word "free-hands" in a prompt makes the `UserPromptSubmit` hook add an
   entry note: ask the entry question as a plain question and end the turn; on "yes", read this skill's `SKILL.md`
   (the note gives its absolute path) and follow it.
-- Codex's default mode has no ask tool, so "asking" means ending the turn with a question — the `Stop` hook is what
-  keeps a run going. When `request_user_input` is available (plan mode, or the feature turned on), the `PreToolUse`
-  hook denies it while the goal is open.
+- Codex can ask in three ways: `request_user_input_async` (a question while the work goes on; Codex 0.180.0 offers it in
+  the default mode), `request_user_input` (plan mode, or the feature turned on) and ending the turn with a question.
+  Use none of them while the goal is open. The `PreToolUse` hook denies the two tools, and the `Stop` hook keeps the run
+  going.
 - The hard-limit hook checks each shell command when it starts. Input typed into a session that is already open
   (`write_stdin`) is not checked, so never open an interactive shell or client to run a limited action.
 - The hooks run only after the user trusts them in `/hooks`. Without that, the rules in `SKILL.md` still hold but

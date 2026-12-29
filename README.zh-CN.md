@@ -50,11 +50,11 @@ codex plugin add context-rail@because-i-needed
 
 安装器默认使用 Claude Code；`--host codex` 选择 Codex。Codex 仅支持用户范围：省略 `--scope` 或使用 `--scope user`，project/local 范围会被拒绝。两个宿主共享技能、脚本和工作流程，每个插件另附 Codex 清单。Codex 使用自己的提问工具和独立代理。生成的 harness 使用 `.codex/hooks.json`、`.codex/hooks/`、`.codex/scripts/review-gate.sh`、`.codex/scripts/latest-model.py` 和 `.agents/skills/`，保留现有 Claude 文件。UI 实测仍需要对应的浏览器或移动工具。详情参阅各插件的 Codex 章节。
 
-各插件的 Codex 章节提供配置方法。可分别指定编写者和评审者的模型及推理强度；未配置的角色将运行当前会话所属系列的最新模型。harness 可生成 Claude、Codex 或双方配置。CXC 保留原有跨供应商路由。仍需满足浏览器、设备条件及钩子信任要求。
+各插件的 Codex 章节提供配置方法。可分别指定编写者和评审者的模型及推理强度；未配置的角色将运行当前会话所属系列的最新模型，但 ux-ui 的艺术总监使用最新的 Terra，推理强度为 `medium`。harness 可生成 Claude、Codex 或双方配置。CXC 保留原有跨供应商路由。仍需满足浏览器、设备条件及钩子信任要求。
 
 ## 插件
 
-### [harness](plugins/harness) · `v1.3.0`
+### [harness](plugins/harness) · `v1.4.0`
 
 **基于事实分析而非模板，构建为项目量身定制的 Claude Code 或 Codex harness。** 它直接读取仓库中实际的分层与关注点分离，推导出每条都引用你代码中 `file:line` 的规则，然后生成 `project-rules`、确定性的 `review-gate.sh`、`UserPromptSubmit` 钩子以及 `harness-engineering` 技能。
 
@@ -63,7 +63,7 @@ codex plugin add context-rail@because-i-needed
 
 [查看 harness 简体中文 README →](plugins/harness/README.zh-CN.md)
 
-### [ux-ui](plugins/ux-ui) · `v1.4.1`
+### [ux-ui](plugins/ux-ui) · `v1.6.0`
 
 **以真实渲染的实测结果为依据构建 Web 与移动端 UI。** 它截取真实截图（Web 用 chrome-devtools；React Native / Flutter / iOS / Android 用移动端 MCP 或 CLI 快照 harness），让艺术总监智能体评审这些实测快照，反复迭代直到 UI 正确且优雅，并且在暂存的 diff 本身获得 APPROVED 之前拦截 UI 的 `git commit`。
 
@@ -73,7 +73,7 @@ codex plugin add context-rail@because-i-needed
 
 [查看 ux-ui 简体中文 README →](plugins/ux-ui/README.zh-CN.md)
 
-### [peer-coding](plugins/peer-coding) · `v1.2.0`
+### [peer-coding](plugins/peer-coding) · `v1.3.0`
 
 **Claude × Codex 同伴编排。** 主智能体负责规划并做出每个关卡的决定，把工作分派给快速的 Claude 工作者或批量处理的 Codex 工作者，工作者的模型和推理强度由你选择（Claude Code 的 `/config` 或 `/peer-coding:mode`），两个厂商互相评审对方的工作——包括主智能体自己的计划。反驳只有一轮，裁定依据的是证据而不是角色。审计功能确保两个厂商从同样的项目指令出发。非官方社区插件。
 
@@ -83,7 +83,7 @@ codex plugin add context-rail@because-i-needed
 
 [查看 peer-coding 简体中文 README →](plugins/peer-coding/README.zh-CN.md)
 
-### [free-hands](plugins/free-hands) · `v0.7.0`
+### [free-hands](plugins/free-hands) · `v0.8.0`
 
 **将有限目标的清单逐项完成，不提问、不停下。** 遇到原本需要用户决定的问题时，由五角色讨论面板提供建议，主智能体依据证据作决定。
 
@@ -94,7 +94,7 @@ codex plugin add context-rail@because-i-needed
 
 [查看 free-hands 简体中文 README →](plugins/free-hands/README.zh-CN.md)
 
-### [dashboard](plugins/dashboard) · `v0.3.0`
+### [dashboard](plugins/dashboard) · `v0.4.0`
 
 **一行看清你开启的所有 because-i-needed 模式。** 在 Claude Code 中，提示上方的一行会显示每个已启用的 because-i-needed 插件所声明的开关——peer-coding 的模式、free-hands 目标、budget 阈值，以及之后新增的任何开关——并标明由哪一级设置。在 Codex 中，同样的内容通过命令查看。
 
@@ -104,7 +104,7 @@ codex plugin add context-rail@because-i-needed
 
 [查看 dashboard 简体中文 README →](plugins/dashboard/README.zh-CN.md)
 
-### [budget](plugins/budget) · `v0.1.1`
+### [budget](plugins/budget) · `v0.2.0`
 
 **在用量窗口达到你选定的比例时，让每个运行中的会话停下，并由你决定是否继续。** 超过阈值后，每个会话的下一次工具调用都会等待一个问题——“지정한 n%에 도달했습니다, 작업을 이어서 진행하시겠어요?”——在 Claude Code 中通过其自带对话框（五小时窗口），在 Codex 中作为智能体的最后一条消息（7 天窗口）。
 
@@ -114,13 +114,13 @@ codex plugin add context-rail@because-i-needed
 
 [查看 budget 简体中文 README →](plugins/budget/README.zh-CN.md)
 
-### [context-rail](plugins/context-rail) · `v0.3.1`
+### [context-rail](plugins/context-rail) · `v0.4.0`
 
-**已记录的决定不是每一轮都加载，而是在智能体打开它所管辖的文件时送达。** 它把针对具体文件的决定从 `CLAUDE.md`/`AGENTS.md` 移到代码旁的 `PRECEDENT.md` 记录中，并安装一个项目钩子：当智能体读取或编辑该文件时注入这些决定，后面附上一段让智能体在推翻决定前先停下询问的说明。
+**已记录的决定不是每一轮都加载，而是在智能体打开它所管辖的文件时送达。** 它把针对具体文件的决定从 `CLAUDE.md`/`AGENTS.md` 移到代码旁的 `PRECEDENT.md` 记录中，并安装一个项目钩子：当智能体读取或编辑该文件时注入这些决定。它们作为先例送达：说明代码怎样变成现在的样子，以及以前出过什么问题。你的要求始终优先；决定改变时，智能体覆盖原记录，并告诉你替换了哪一条。
 
-- **适用场景：** 指令文件因针对具体文件的决定而不断膨胀，或智能体因一个请求就推翻已记录的决定时。
+- **适用场景：** 指令文件因针对具体文件的决定而不断膨胀，或不了解来龙去脉的智能体重复你已经付过代价的错误时。
 - **入口：** `/context-rail:build` · `$context-rail:build`；检查用 `/context-rail:audit` · `$context-rail:audit`
-- **注意：** 插件本身不添加钩子；`build` 在你确认后把钩子和设置写入项目。行为效果在 Claude Code 上测量过，段落也在 Codex 工作者上测量过。
+- **注意：** 插件本身不添加钩子；`build` 在你确认后把钩子和设置写入项目。`build` 和 `audit` 只在 Claude Code 上测量过；智能体如何使用记录则在两个宿主上都测量过。
 
 [查看 context-rail 简体中文 README →](plugins/context-rail/README.zh-CN.md)
 

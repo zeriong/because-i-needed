@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-1.3.0-blue" alt="Version"></a>
+  <a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-1.4.0-blue" alt="Version"></a>
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT"></a>
   <a href="https://docs.claude.com/en/docs/claude-code/plugins"><img src="https://img.shields.io/badge/Claude%20Code-Plugin-orange" alt="Claude Code Plugin"></a>
 </p>
@@ -71,7 +71,7 @@ codex plugin add harness@because-i-needed
 ## 特長
 
 - **事実に基づくルールの導出** — すべてのルールは、テンプレートではなく実際のコードに対する verdict から生まれます。`file:line` の引用がない主張は破棄されます。
-- **ゲート優先の強制** — 決定論的にチェックできるルールは、`review-gate.sh` の終了コードによるゲートになります。定性的にしか判断できないルールは advisory として残し、プロンプトのたびに Claude に提示します。
+- **ゲート優先の強制** — 決定論的にチェックできるルールは、`review-gate.sh` の終了コードによるゲートになります。定性的にしか判断できないルールは advisory として残し、プロンプトのたびに Claude に提示します。ゲートはブランチのコミットと、ステージ済み・未ステージ・未追跡の変更をまとめて検査します。`--rule=<名前>` でルールを一つだけ実行できます。
 - **副作用を考慮した回帰** — ビルド中にパッチが 1 つでも適用されると、Phase 1 に戻ることが強制されます。ハーネスは、1 行の変更がそれまでのすべての verdict を無効にしうると想定しています。
 - **2 人のレビュアーによるクロスチェック** — 完了を宣言する前に、Opus と Sonnet のエージェントを 1 つずつ並列に起動し（fresh-spawn、コンテキストの共有なし）、6 つの品質軸に沿った両者の JSON レポートを統合します。
 - **Worse / better case のインデックス化** — すべてのルールには `docs/conventions/<rule>.md` が付属し、あなたのリポジトリにある実際の問題コードと、実際により良い形、そして grep しやすいキーワードが含まれます。
