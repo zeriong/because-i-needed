@@ -24,21 +24,16 @@ with Claude Code.
 
 | Variable | Default | Scope |
 |---|---|---|
-| `UX_UI_CODEX_REVIEW_MODEL` | newest model of the main session's family | web and mobile directors |
-| `UX_UI_CODEX_REVIEW_EFFORT` | main session's resolved effort | web and mobile directors |
+| `UX_UI_CODEX_REVIEW_MODEL` | `terra` (its newest model) | web and mobile directors |
+| `UX_UI_CODEX_REVIEW_EFFORT` | `medium` | web and mobile directors |
 
-The model variable names a family (such as `sol` or `luna`) or a model id, and
-either is resolved to the newest listed model of that family. Resolve right before
-**every** director dispatch, each retry included:
+The defaults hold whatever model and effort the main session runs. The model variable names a
+family (such as `terra` or `sol`) or a model id, and either is resolved to the newest listed
+model of that family. Resolve right before **every** director dispatch, each retry included:
 
 ```bash
-python3 "<plugin>/scripts/latest-model.py" codex "<UX_UI_CODEX_REVIEW_MODEL, else the main session's model id>" --effort "<resolved review effort>"
+python3 "<plugin>/scripts/latest-model.py" codex "${UX_UI_CODEX_REVIEW_MODEL:-terra}" --effort "${UX_UI_CODEX_REVIEW_EFFORT:-medium}"
 ```
-
-Order: when `UX_UI_CODEX_REVIEW_MODEL` is set, resolve it. Otherwise resolve your own model id; a Codex
-main agent may not see it (probes could not), and then your own family if you know it. If you
-know neither, do not dispatch: ask the user to set `UX_UI_CODEX_REVIEW_MODEL` (a family such as `sol`),
-because guessing would change the role's family.
 
 Pass stdout to `-m` (or to a native reviewer's model field). Exit 2 (the newest cannot be
 determined) and exit 3 (effort not supported) mean: do not dispatch, do not substitute
@@ -69,9 +64,10 @@ plugin-root variable, which only Claude Code expands: put the absolute plugin ro
 Include absolute paths to the measurement directory, relevant source, rubric and
 design-principle references.
 
-Use a fresh read-only reviewer execution route; use the id the resolver returned and the
-resolved effort above instead of passing the Claude `opus` alias. If the host cannot restrict a subagent to
-read-only execution, write a self-contained prompt file and start a separate process:
+Use a fresh read-only reviewer execution route with the id the resolver returned and the
+effort above. The `model` and `effort` in the frontmatter are for Claude Code only. If the
+host cannot restrict a subagent to read-only execution, write a self-contained prompt file
+and start a separate process:
 
 ```bash
 CXC_MODE=off codex exec --ephemeral -s read-only \

@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-1.5.0-blue" alt="Version"></a>
+  <a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-1.6.0-blue" alt="Version"></a>
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT"></a>
   <a href="https://docs.claude.com/en/docs/claude-code/plugins"><img src="https://img.shields.io/badge/Claude%20Code-Plugin-orange" alt="Claude Code Plugin"></a>
 </p>
@@ -50,16 +50,16 @@ codex plugin marketplace add https://github.com/zeriong/because-i-needed.git
 codex plugin add ux-ui@because-i-needed
 ```
 
-使用 `$ux-ui:build` 或 `$ux-ui:build-mobile`。Codex 发现相同四个 MCP 服务器实际提供的工具，并按随附的艺术总监指令执行独立只读评审。评审使用主会话所属系列的最新模型和主会话的推理设置，Claude 艺术总监仍使用 Opus。共享实测要求、后端选择、三轮上限及绑定暂存 diff 的批准。没有截图不能批准。提交门禁仅在已安装的钩子启用且受信任时生效；仍需准备浏览器、移动 SDK 和设备。
+使用 `$ux-ui:build` 或 `$ux-ui:build-mobile`。Codex 发现相同四个 MCP 服务器实际提供的工具，并按随附的艺术总监指令执行独立只读评审。无论主会话使用什么模型和推理强度，艺术总监在 Codex 上都使用最新的 Terra，在 Claude Code 上都使用最新的 Sonnet，推理强度均为 `medium`（例外：主会话使用旧版本的 Sonnet 时，见下方 Codex 设置）。共享实测要求、后端选择、三轮上限及绑定暂存 diff 的批准。没有截图不能批准。提交门禁仅在已安装的钩子启用且受信任时生效；仍需准备浏览器、移动 SDK 和设备。
 
 ### Codex 设置
 
-两端共享流程、产物和评审标准。Codex 评审模型可配置，但不代表其输出或质量与 Claude 相同。启动 Codex 前设置以下环境变量。省略模型时使用当前会话所属系列的最新模型；已设置的值可以是系列名或模型 ID，并会提升到该系列的最新模型。委派的 CLI 使用 `CXC_MODE=off`，主会话模式保持不变。如果无法确定最新模型（例如沙箱无法刷新目录时，技能会先请求在沙箱外重新运行检查），该步骤会说明原因并停止，不会回退到其他模型。Codex 会话无法查看自身模型或所属系列时，会请求你设置该变量。在 Claude Code 中，若 `ANTHROPIC_DEFAULT_<FAMILY>_MODEL` 别名被重定向到其他模型，该步骤也会停止。
+两端共享流程、产物和评审标准。Codex 评审模型可配置，但不代表其输出或质量与 Claude 相同。如需更改，请在启动 Codex 前设置以下环境变量。模型值可以是系列名或模型 ID，并会提升到该系列的最新模型。委派的 CLI 使用 `CXC_MODE=off`，主会话模式保持不变。如果无法确定最新模型（例如沙箱无法刷新目录时，技能会先请求在沙箱外重新运行检查），该步骤会说明原因并停止，不会回退到其他模型。在 Claude Code 中，模型和推理强度由智能体定义指定：若 `ANTHROPIC_DEFAULT_SONNET_MODEL` 别名被重定向到其他模型，该步骤也会停止；若设置了 `CLAUDE_CODE_EFFORT_LEVEL`，则以该值代替 `medium`。如果主会话使用旧版本的 Sonnet，艺术总监也会使用同一版本；用最新的 Sonnet 或其他系列启动会话，则使用最新版本。
 
 | 设置 | 行为 |
 |---|---|
-| `UX_UI_CODEX_REVIEW_MODEL` | Web/移动评审者 模型；默认：当前会话所属系列的最新模型 |
-| `UX_UI_CODEX_REVIEW_EFFORT` | Web/移动评审者 推理强度；默认：当前会话推理强度 |
+| `UX_UI_CODEX_REVIEW_MODEL` | Web/移动评审者 模型；默认：`terra`（该系列的最新模型） |
+| `UX_UI_CODEX_REVIEW_EFFORT` | Web/移动评审者 推理强度；默认：`medium` |
 
 `UX_UI_GLOBS` 在两端指定相同的 UI 文件范围。Codex 支持单独配置内置 MCP，例如按下方示例禁用不用的 Flutter。请单独检查 `/hooks` 信任。缺少捕获或审计工具时，不会将检查记为完成。
 
@@ -74,7 +74,7 @@ enabled = false
 
 - **只看实测，绝不凭想象**——技能驱动内置的 **chrome-devtools MCP** 捕获真实渲染：在 mobile / tablet / desktop 下覆盖 default / hover / focus / loading / empty / error / long-content 各状态，外加 DOM/a11y 快照、控制台 + 网络信号，以及一次 Lighthouse 审计。
 - **也支持移动端** *（1.1 新增）*——第二个技能 `/ux-ui:build-mobile` 会检测应用的技术栈（React Native / Expo / Flutter / 原生 iOS / 原生 Android / 移动 Web），选择一个能从已启动的设备或模拟器返回**真实像素**的测量后端，并捕获 device × orientation × state 矩阵。如果没有任何 MCP 能为该技术栈截图，就由内置的 **CLI 快照 harness**（`simctl` / `adb`）来完成。
-- **艺术总监硬门禁**——`ux-ui-art-director` 智能体（Opus）只评审实测产物；移动端则由 `ux-ui-mobile-art-director` 按平台惯例（Apple HIG / Material）评判。只要存在任何 critical/major 缺陷 → `CHANGES_REQUIRED`。它们可以自行重新测量所需状态（移动端总监仅限支持 MCP 的技术栈；在只能用 CLI harness 的技术栈上，它会改为要求提供截图），但不能修改代码（评审者与实现者分离）。
+- **艺术总监硬门禁**——`ux-ui-art-director` 智能体（Claude Code 上为 Sonnet，Codex 上为 Terra，推理强度均为 `medium`）只评审实测产物；移动端则由 `ux-ui-mobile-art-director` 按平台惯例（Apple HIG / Material）评判。只要存在任何 critical/major 缺陷 → `CHANGES_REQUIRED`。它们可以自行重新测量所需状态（移动端总监仅限支持 MCP 的技术栈；在只能用 CLI harness 的技术栈上，它会改为要求提供截图），但不能修改代码（评审者与实现者分离）。
 - **与 diff 绑定的批准**——批准绑定在暂存 UI diff 的 sha256 上。再次修改 UI，哈希就会改变，门禁便会再次拦截。“批准一次、继续修改”在结构上不可能；不存在过期或伪造的批准。
 - **自主迭代**——build → measure → critique → fix → re-measure，最多 3 轮，无需用户额外提示。第一次提交就是优雅的前端。（移动端循环只会在开始时暂停一次，用于确认测量后端。）
 - **零配置**——自带浏览器与移动端 MCP，也自带正确性 + 优雅度标准，因此在什么都没配置的项目中也能工作。如果宿主项目*确实*定义了设计规则，则以宿主项目的规则为准。
@@ -163,8 +163,8 @@ plugins/ux-ui/
 │   ├── ui-commit-gate.sh               # 门禁: hash | approve <feature> <dir> <hash> | hook-block (Web + 移动端文件类型)
 │   └── mobile-snapshot.sh              # CLI 快照 harness: doctor | capture <ios|android> <dir> <label>
 ├── agents/
-│   ├── ux-ui-art-director.md           # Web 艺术总监 (实测 + 评审, Opus)
-│   └── ux-ui-mobile-art-director.md    # 移动端艺术总监 (HIG / Material 惯例, Opus)
+│   ├── ux-ui-art-director.md           # Web 艺术总监 (实测 + 评审, Sonnet·medium)
+│   └── ux-ui-mobile-art-director.md    # 移动端艺术总监 (HIG / Material 惯例, Sonnet·medium)
 └── skills/
     ├── build/                          # Web: measure → critique → iterate → gate
     │   ├── SKILL.md

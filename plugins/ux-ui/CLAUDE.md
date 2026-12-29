@@ -4,7 +4,7 @@ Every shared rule in the root `CLAUDE.md` applies. This file holds only what is 
 The original repository had no development-rules file for this plugin. Everything below was derived from facts checked in the code as of 2026-09-23.
 
 Contents: two skills (`skills/build` for web, `skills/build-mobile` for mobile), two agents (`agents/ux-ui-art-director.md`,
-`agents/ux-ui-mobile-art-director.md`, both `model: opus`), the hook `hooks/hooks.json` (PreToolUse → commit gate),
+`agents/ux-ui-mobile-art-director.md`, both `model: sonnet`, `effort: medium`), the hook `hooks/hooks.json` (PreToolUse → commit gate),
 three scripts (`scripts/ui-commit-gate.sh`, `scripts/commit-roots.py`, `scripts/mobile-snapshot.sh`), and four MCP servers in `plugin.json`
 (`chrome-devtools`, `mobile-mcp`, `ios-simulator`, `flutter`).
 
@@ -29,7 +29,8 @@ The agents' `tools:` and SKILL.md reference MCP tools as `mcp__plugin_ux-ui_<ser
 | Approval artifact JSON format | the JSON written by `ui-commit-gate.sh approve` | `skills/build/references/review-rubric.md`, `skills/build-mobile/references/mobile-review-rubric.md` |
 | Script paths and subcommands | `scripts/*.sh` | `hooks/hooks.json`, both SKILL.md files, `backend-detection.md` (`${CLAUDE_PLUGIN_ROOT}/scripts/...`) |
 | Bundled MCP list | `plugin.json` `mcpServers` | agents' `tools:`, five READMEs (Installation, Requirements) |
-| Art director model | `model:` in `agents/*.md` | five READMEs ("Opus") |
+| Art director model and effort, Claude Code | `model:` and `effort:` in `agents/*.md` | resolver line in both SKILL.md files, five READMEs |
+| Art director model and effort, Codex | the resolver line in `skills/build/references/host-codex.md` | its settings table, both SKILL.md files, five READMEs, the Codex paragraph of the five root READMEs |
 
 ## Rule 3 — Commit gate invariants
 
@@ -78,7 +79,7 @@ If you changed the extensions, run it once more with a file of that extension.
 ## Rule 5 — Host adapters and resource paths
 
 - Codex uses the shared art-director bodies through an independent read-only execution route;
-  Claude retains its registered Opus agents and MCP tool allowlists. Discover actual MCP tool
+  Claude retains its registered agents and MCP tool allowlists. Discover actual MCP tool
   names on Codex instead of requiring Claude's namespaced prefix.
 - Keep script commands in SKILL.md's host setup, with a plugin-root alias that works on both
   hosts. Backend references point to those commands. Never depend on a shell expanding an
@@ -94,16 +95,23 @@ If you changed the extensions, run it once more with a file of that extension.
   CLI reviewers use `CXC_MODE=off`; native reviewers receive the same delegated role.
   Missing or disabled MCP backends must remain visible in the measurement report.
 
-## Rule 6 — Every art director runs the newest model of its family
+## Rule 6 — Every art director runs the newest Sonnet or Terra at `medium` effort
 
-Web and mobile directors run the newest model of their family that the installed CLI and account offer, resolved right
-before each dispatch (each retry too) with `scripts/latest-model.py` (byte-identical in every plugin). The maintainer
-upgrades the CLIs; the plugin only chooses the newest available model.
+Web and mobile directors run on `sonnet` (Claude Code) or `terra` (Codex) at `medium` effort, whatever the main session runs (one known limit below)
+(maintainer decision, 2026-12-29; up to 1.5.0 it was `opus`, and on Codex the main session's family and effort). They run the
+newest model of that family that the installed CLI and account offer, resolved right before each dispatch (each retry too) with
+`scripts/latest-model.py` (byte-identical in every plugin). The maintainer upgrades the CLIs; the plugin only chooses the newest
+available model.
 
-- Codex: `UX_UI_CODEX_REVIEW_MODEL` names a family or an id and is resolved to its family's newest; unset, the main
-  session's model id is used. The command lives in `skills/build/references/host-codex.md`.
-- Claude Code: the agents keep `model: opus`; both SKILL.md files run the resolver's `claude` mode first, because an
-  `ANTHROPIC_DEFAULT_OPUS_MODEL` override would silently run an older model.
+- Codex: `UX_UI_CODEX_REVIEW_MODEL` names a family or an id and is resolved to its family's newest; unset, `terra`.
+  `UX_UI_CODEX_REVIEW_EFFORT` unset is `medium`. The command lives in `skills/build/references/host-codex.md`.
+- Claude Code: the agent files set `model: sonnet` and `effort: medium`; both SKILL.md files run the resolver's `claude` mode
+  first, because an `ANTHROPIC_DEFAULT_SONNET_MODEL` override would silently run an older model. Keep the `effort:` line although
+  Sonnet's own default is `medium` too: without it a director took the main session's `high` (z-lab
+  `ux-ui-lab/director-model-1.6.0`, E01–E04). The Agent call passes neither value, because one given there replaces the
+  definition's (`-r2` M04, M05). `CLAUDE_CODE_EFFORT_LEVEL` wins over the definition (E07); the README says so.
+- Claude Code, known limit: under a main session on an older Sonnet the alias runs that version (`-r2` M01; other families get the
+  newest, M02). The Agent call takes only aliases and Rule 6 forbids a pinned id, so the skill has the main session report it (`-r3` S04).
 - Exit 2 or 3 stops the step: no fallback model, and the main agent never reviews the render itself.
 - Write no versioned model id in a skill, reference, agent or script — use placeholders (`<resolved id>`); a pin-scan test fails on one.
 - Record the id that ran with the review, taken from the run (Codex run header `model:`, a native reviewer's receipt), never from the reviewer's report.
@@ -111,10 +119,10 @@ upgrades the CLIs; the plugin only chooses the newest available model.
 **Why:** measured in z-lab `plugin-platform-lab/latest-model-0.159.0/` (L01–L07) and
 `latest-model-r2-0.159.0/`, `-r3-`, `-r4-` (L04r–L09, L02x; L08/L08i: a sandboxed shell cannot refresh the catalog,
 so a sandboxed main reruns the resolver outside the sandbox before stopping): the live Codex catalog listed a newer model than the
-bundled one, `-m <resolved id>` ran it, an `ANTHROPIC_DEFAULT_SONNET_MODEL` override made the `sonnet` alias run Haiku (measured for
-`sonnet` only; the resolver applies the same check to `opus`), and a Codex agent's
-statement of its own model was wrong (plan-smith-lab N03). Wired skill: z-lab `ux-ui-lab/latest-model-1.4.0/` (R01, R02; R01: from a sandboxed Codex main the separate `codex exec`
-director route could not start).
+bundled one, `-m <resolved id>` ran it, an `ANTHROPIC_DEFAULT_SONNET_MODEL` override made the `sonnet` alias run Haiku, and a
+Codex agent's statement of its own model was wrong (plan-smith-lab N03). Wired skill: z-lab `ux-ui-lab/latest-model-1.4.0/` (R01, R02; R01: from a sandboxed Codex main the separate `codex exec`
+director route could not start). Sonnet and Terra at `medium`, from both skills and the Codex adapter:
+`ux-ui-lab/director-model-1.6.0/` (S01–S03, X01–X03; review quality against Opus was not measured).
 
 ## Codex compatibility evidence — 1.3.0
 

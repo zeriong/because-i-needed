@@ -103,11 +103,31 @@ class CodexAdapterWiringTests(unittest.TestCase):
             with self.subTest(plugin=name):
                 text = path.read_text()
                 self.assertIn('scripts/latest-model.py" codex ', text)
-                self.assertIn("newest model of the main session's family", text)
                 self.assertIn("latest-model:", text)
                 self.assertNotIn("main session's resolved model", text)
                 self.assertNotIn("main model / effort", text)
                 self.assertNotIn("${CLAUDE_PLUGIN_ROOT}", text)
+
+    def test_harness_adapter_defaults_to_the_main_sessions_family(self):
+        self.assertIn("newest model of the main session's family", ADAPTERS["harness"].read_text())
+
+    def test_art_directors_run_sonnet_or_terra_at_medium(self):
+        plugin = ROOT / "plugins/ux-ui"
+        for name in ("ux-ui-art-director", "ux-ui-mobile-art-director"):
+            header = (plugin / "agents" / f"{name}.md").read_text().split("---\n")[1].splitlines()
+            self.assertIn("model: sonnet", header, name)
+            self.assertIn("effort: medium", header, name)
+        for skill in ("build", "build-mobile"):
+            text = (plugin / "skills" / skill / "SKILL.md").read_text()
+            self.assertIn('latest-model.py" claude sonnet --effort medium --project ', text, skill)
+            self.assertIn("ANTHROPIC_DEFAULT_SONNET_MODEL", text, skill)
+            self.assertIn("Pass no `model` or `effort` in the Agent call", " ".join(text.split()), skill)
+        adapter = ADAPTERS["ux-ui"].read_text()
+        self.assertIn('codex "${UX_UI_CODEX_REVIEW_MODEL:-terra}" --effort "${UX_UI_CODEX_REVIEW_EFFORT:-medium}"', adapter)
+        launch = next(b for b in re.findall(r"```bash\n(.*?)```", adapter, re.S) if "codex exec" in b)
+        self.assertIn(" -m <resolved-review-model> -c 'model_reasoning_effort=\"<resolved-review-effort>\"' ", " ".join(launch.split()))
+        self.assertIn("| `UX_UI_CODEX_REVIEW_MODEL` | `terra`", adapter)
+        self.assertIn("| `UX_UI_CODEX_REVIEW_EFFORT` | `medium` |", adapter)
 
     def test_harness_generated_workflow_uses_the_project_local_resolver(self):
         workflow = (ROOT / "plugins/harness/skills/build/references/workflow.md").read_text()

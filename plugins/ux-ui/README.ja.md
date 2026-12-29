@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-1.5.0-blue" alt="Version"></a>
+  <a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/version-1.6.0-blue" alt="Version"></a>
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT"></a>
   <a href="https://docs.claude.com/en/docs/claude-code/plugins"><img src="https://img.shields.io/badge/Claude%20Code-Plugin-orange" alt="Claude Code Plugin"></a>
 </p>
@@ -50,16 +50,16 @@ codex plugin marketplace add https://github.com/zeriong/because-i-needed.git
 codex plugin add ux-ui@because-i-needed
 ```
 
-`$ux-ui:build` または `$ux-ui:build-mobile` を使います。Codex は同じ4つの MCP サーバーの実際のツールを検出し、同梱のアートディレクター指示で独立した読み取り専用レビューを実行します。レビュアーはメインセッションのファミリーの最新モデルと推論設定を使い、Claude は引き続き Opus を使います。実測要件、バックエンド選択、3回の反復上限、ステージ済み diff に結び付く承認を共有します。スクリーンショットなしでは承認できません。ゲートには有効で信頼済みのフックが必要です。ブラウザーやモバイル SDK・端末の準備も必要です。
+`$ux-ui:build` または `$ux-ui:build-mobile` を使います。Codex は同じ4つの MCP サーバーの実際のツールを検出し、同梱のアートディレクター指示で独立した読み取り専用レビューを実行します。アートディレクターは、メインセッションのモデルや推論強度に関係なく、Codex では最新の Terra、Claude Code では最新の Sonnet を、いずれも推論強度 `medium` で使います（例外: メインセッションが古いバージョンの Sonnet の場合。下の Codex 設定を参照）。実測要件、バックエンド選択、3回の反復上限、ステージ済み diff に結び付く承認を共有します。スクリーンショットなしでは承認できません。ゲートには有効で信頼済みのフックが必要です。ブラウザーやモバイル SDK・端末の準備も必要です。
 
 ### Codex 設定
 
-手順・成果物・レビュー基準を共有します。Codex のレビューモデルは設定できますが、Claude と同一の出力や品質を保証するものではありません。Codex 起動前に環境変数を設定してください。モデルを省略すると現在のセッションのファミリーの最新モデルを使います。設定値にはファミリー名またはモデル ID を指定でき、そのファミリーの最新モデルに引き上げられます。委任された CLI は `CXC_MODE=off` で実行され、メインのモードは変わりません。最新モデルを特定できない場合（例: サンドボックス内でカタログを更新できないときは、スキルが先にサンドボックス外で確認を再実行するよう求めます）、フォールバックせず理由を説明してステップを停止します。Codex セッションが自身のモデルまたはファミリーを確認できない場合は、変数の設定を求めます。Claude Code では、`ANTHROPIC_DEFAULT_<FAMILY>_MODEL` エイリアスが別モデルにリダイレクトされている場合もステップを停止します。
+手順・成果物・レビュー基準を共有します。Codex のレビューモデルは設定できますが、Claude と同一の出力や品質を保証するものではありません。変更する場合は、Codex 起動前に次の環境変数を設定してください。モデルの設定値にはファミリー名またはモデル ID を指定でき、そのファミリーの最新モデルに引き上げられます。委任された CLI は `CXC_MODE=off` で実行され、メインのモードは変わりません。最新モデルを特定できない場合（例: サンドボックス内でカタログを更新できないときは、スキルが先にサンドボックス外で確認を再実行するよう求めます）、フォールバックせず理由を説明してステップを停止します。Claude Code では、エージェント定義がモデルと推論強度を指定します。`ANTHROPIC_DEFAULT_SONNET_MODEL` エイリアスが別モデルにリダイレクトされている場合もステップを停止し、`CLAUDE_CODE_EFFORT_LEVEL` を設定している場合はその値が `medium` に優先します。メインセッションが古いバージョンの Sonnet の場合、ディレクターも同じバージョンで動作します。最新の Sonnet または別のファミリーでセッションを開始すると、最新バージョンが使われます。
 
 | 設定 | 動作 |
 |---|---|
-| `UX_UI_CODEX_REVIEW_MODEL` | Web・モバイルレビュアー モデル。既定: 現在のセッションのファミリーの最新モデル |
-| `UX_UI_CODEX_REVIEW_EFFORT` | Web・モバイルレビュアー 推論強度。既定: 現在のセッションの推論強度 |
+| `UX_UI_CODEX_REVIEW_MODEL` | Web・モバイルレビュアー モデル。既定: `terra`（そのファミリーの最新モデル） |
+| `UX_UI_CODEX_REVIEW_EFFORT` | Web・モバイルレビュアー 推論強度。既定: `medium` |
 
 `UX_UI_GLOBS` は両ホストで同じ UI ファイル範囲を指定します。Codex では同梱 MCP を個別に設定でき、以下のように未使用の Flutter を無効にできます。`/hooks` の信頼は別途確認してください。キャプチャや監査ツールがなければ検査完了とは扱いません。
 
@@ -74,7 +74,7 @@ enabled = false
 
 - **実測のみ、想像はしない** — スキルが同梱の **chrome-devtools MCP** を操作して、実際のレンダリングをキャプチャします: default / hover / focus / loading / empty / error / long-content を mobile / tablet / desktop にわたって、さらに DOM / a11y スナップショット、コンソール + ネットワークのシグナル、Lighthouse 監査も。
 - **モバイルにも対応** *（1.1 で追加）* — 2 つ目のスキル `/ux-ui:build-mobile` がアプリのスタック（React Native / Expo / Flutter / ネイティブ iOS / ネイティブ Android / モバイル Web）を検出し、起動済みの実機またはシミュレーターから**実際のピクセル**を返す計測バックエンドを選んで、device × orientation × state のマトリクスをキャプチャします。そのスタックのスクリーンショットを撮れる MCP がない場合は、同梱の **CLI スナップショットハーネス**（`simctl` / `adb`）が代わりに撮影します。
-- **アートディレクターによるハードゲート** — `ux-ui-art-director` エージェント（Opus）は、計測されたアーティファクトだけを批評します。モバイルでは `ux-ui-mobile-art-director` が、プラットフォームのイディオム（Apple HIG / Material）に照らして判定します。critical / major の欠陥が 1 つでもあれば → `CHANGES_REQUIRED`。ディレクターは状態を自ら再計測できますが（モバイルのディレクターは MCP が使えるスタックでのみ。CLI ハーネスしか使えないスタックでは、代わりにキャプチャを要求します）、コードは編集できません（レビュアーと実装者の分離）。
+- **アートディレクターによるハードゲート** — `ux-ui-art-director` エージェント（Claude Code では Sonnet、Codex では Terra、いずれも推論強度 `medium`）は、計測されたアーティファクトだけを批評します。モバイルでは `ux-ui-mobile-art-director` が、プラットフォームのイディオム（Apple HIG / Material）に照らして判定します。critical / major の欠陥が 1 つでもあれば → `CHANGES_REQUIRED`。ディレクターは状態を自ら再計測できますが（モバイルのディレクターは MCP が使えるスタックでのみ。CLI ハーネスしか使えないスタックでは、代わりにキャプチャを要求します）、コードは編集できません（レビュアーと実装者の分離）。
 - **diff に紐づく承認** — 承認は、ステージされた UI の diff の sha256 に紐づけられます。UI を編集し直すとハッシュが変わるので、ゲートは再びブロックします。「一度承認を得たら編集し続ける」ことは構造的に不可能で、古い承認や偽造された承認はありえません。
 - **自律的な反復** — build → measure → critique → fix → re-measure を最大 3 サイクル、ユーザーの追加指示なしで回します。最初のコミットからエレガントなフロントエンドに。（モバイルのループは、計測バックエンドを確認するために、最初に一度だけ止まります。）
 - **Zero-config** — ブラウザとモバイルの MCP を自前で同梱し、正確さ + エレガンスの基準も自ら備えているので、何もセットアップされていないプロジェクトでも動きます。ホスト側のプロジェクトがデザインルールを*定義している*場合は、そちらが優先されます。
@@ -163,8 +163,8 @@ plugins/ux-ui/
 │   ├── ui-commit-gate.sh               # ゲート: hash | approve <feature> <dir> <hash> | hook-block (Web + モバイルの形式)
 │   └── mobile-snapshot.sh              # CLI スナップショットハーネス: doctor | capture <ios|android> <dir> <label>
 ├── agents/
-│   ├── ux-ui-art-director.md           # Web のアートディレクター (計測 + 批評、Opus)
-│   └── ux-ui-mobile-art-director.md    # モバイルのアートディレクター (HIG / Material のイディオム、Opus)
+│   ├── ux-ui-art-director.md           # Web のアートディレクター (計測 + 批評、Sonnet・medium)
+│   └── ux-ui-mobile-art-director.md    # モバイルのアートディレクター (HIG / Material のイディオム、Sonnet・medium)
 └── skills/
     ├── build/                          # Web: measure → critique → iterate → gate
     │   ├── SKILL.md

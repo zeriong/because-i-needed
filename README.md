@@ -50,7 +50,7 @@ Start a new Codex session and invoke `$harness:build`, `$ux-ui:build`, `$ux-ui:b
 
 The installer defaults to Claude Code; `--host codex` selects Codex. Codex installs at user scope: omit `--scope` or use `--scope user`; project/local scope is rejected. Skills, scripts and workflow contracts are shared; each plugin includes a Codex manifest. Codex execution uses its own questions and independent agents. The harness generates `.codex/hooks.json`, `.codex/hooks/`, `.codex/scripts/review-gate.sh`, `.codex/scripts/latest-model.py` and `.agents/skills/`; existing Claude artifacts are preserved. UI measurement still requires the relevant browser/mobile tools. See each plugin's Codex section for details.
 
-Each plugin documents its Codex settings below. Models and effort can be selected per writer/reviewer role; unconfigured roles run the newest model of the active session's family. The harness can generate Claude, Codex or both layouts. CXC retains its cross-vendor model routing. Browser/device requirements and hook trust still apply.
+Each plugin documents its Codex settings below. Models and effort can be selected per writer/reviewer role; unconfigured roles run the newest model of the active session's family, except ux-ui's art directors, which run the newest Terra at `medium` effort. The harness can generate Claude, Codex or both layouts. CXC retains its cross-vendor model routing. Browser/device requirements and hook trust still apply.
 
 ## Plugins
 
@@ -63,7 +63,7 @@ Each plugin documents its Codex settings below. Models and effort can be selecte
 
 [Read the harness README →](plugins/harness)
 
-### [ux-ui](plugins/ux-ui) · `v1.5.0`
+### [ux-ui](plugins/ux-ui) · `v1.6.0`
 
 **Build web and mobile UI measured on the real render.** It captures real screenshots (chrome-devtools for web; a mobile MCP or CLI snapshot harness for React Native / Flutter / iOS / Android), has an art-director agent critique those measured snapshots, iterates until the UI is correct and elegant, and blocks `git commit` of UI until the exact staged diff is APPROVED.
 

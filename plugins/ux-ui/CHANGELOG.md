@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.6.0] - 2026-12-29
+
+### Changed
+
+- The web and mobile art directors review on the newest Sonnet (Claude Code) or the newest Terra (Codex), at `medium` effort,
+  whatever the main session runs (one exception: Known limit below). Up to 1.5.0 they ran on Opus on Claude Code, and on the main session's family and effort on Codex.
+- Codex: `UX_UI_CODEX_REVIEW_MODEL` and `UX_UI_CODEX_REVIEW_EFFORT` now default to `terra` and `medium`. Values you set still
+  apply. The skill no longer has to know the main session's model, so it no longer asks for it.
+- Claude Code: the check before each dispatch covers the `sonnet` alias, so `ANTHROPIC_DEFAULT_SONNET_MODEL` stops the review and
+  `ANTHROPIC_DEFAULT_OPUS_MODEL` no longer does. `CLAUDE_CODE_EFFORT_LEVEL`, if you set it, replaces `medium`.
+
+### Known limit
+
+- On Claude Code, a main session on an older Sonnet gets a director on that same version (`director-model-1.6.0-r2` M01). The
+  same held for Opus up to 1.5.0 (M03). The skill now has the main session say so in its report (`-r3` S04).
+
+### Why
+
+Maintainer decision, 2026-12-29.
+
+Evidence: z-lab `ux-ui-lab/director-model-1.6.0`. On Claude Code both directors ran on Sonnet at `medium` from a Sonnet main session
+at `high` (E01, E02, S01, S02); without the `effort` line they took over its `high` (E03, E04). On Codex a Sol main at `high` started
+the web director on Terra at `medium` (X01), and the documented command, started directly, did so for both directors (X02, X03).
+Not measured: whether they find as many defects as Opus did.
+
 ## [1.5.0] - 2026-12-28
 
 ### Fixed

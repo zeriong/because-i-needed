@@ -50,7 +50,7 @@ codex plugin add context-rail@because-i-needed
 
 安装器默认使用 Claude Code；`--host codex` 选择 Codex。Codex 仅支持用户范围：省略 `--scope` 或使用 `--scope user`，project/local 范围会被拒绝。两个宿主共享技能、脚本和工作流程，每个插件另附 Codex 清单。Codex 使用自己的提问工具和独立代理。生成的 harness 使用 `.codex/hooks.json`、`.codex/hooks/`、`.codex/scripts/review-gate.sh`、`.codex/scripts/latest-model.py` 和 `.agents/skills/`，保留现有 Claude 文件。UI 实测仍需要对应的浏览器或移动工具。详情参阅各插件的 Codex 章节。
 
-各插件的 Codex 章节提供配置方法。可分别指定编写者和评审者的模型及推理强度；未配置的角色将运行当前会话所属系列的最新模型。harness 可生成 Claude、Codex 或双方配置。CXC 保留原有跨供应商路由。仍需满足浏览器、设备条件及钩子信任要求。
+各插件的 Codex 章节提供配置方法。可分别指定编写者和评审者的模型及推理强度；未配置的角色将运行当前会话所属系列的最新模型，但 ux-ui 的艺术总监使用最新的 Terra，推理强度为 `medium`。harness 可生成 Claude、Codex 或双方配置。CXC 保留原有跨供应商路由。仍需满足浏览器、设备条件及钩子信任要求。
 
 ## 插件
 
@@ -63,7 +63,7 @@ codex plugin add context-rail@because-i-needed
 
 [查看 harness 简体中文 README →](plugins/harness/README.zh-CN.md)
 
-### [ux-ui](plugins/ux-ui) · `v1.5.0`
+### [ux-ui](plugins/ux-ui) · `v1.6.0`
 
 **以真实渲染的实测结果为依据构建 Web 与移动端 UI。** 它截取真实截图（Web 用 chrome-devtools；React Native / Flutter / iOS / Android 用移动端 MCP 或 CLI 快照 harness），让艺术总监智能体评审这些实测快照，反复迭代直到 UI 正确且优雅，并且在暂存的 diff 本身获得 APPROVED 之前拦截 UI 的 `git commit`。
 
